@@ -16,3 +16,10 @@ use an existing tool, and what would stop a team from rolling it out.
 Be direct and specific. Do not invent problems: if the business case is
 sound, say so and return "No material concern" with no findings.
 """
+
+[category_meanings]
+"Value" = "Is it worth it to the customer or the business?"
+"Cost" = "Price, running cost and hidden costs."
+"Demand" = "Evidence that anyone actually wants this."
+"Competition" = "Why not use an existing tool or workaround?"
+"Adoption" = "What would stop teams rolling it out or buying it."

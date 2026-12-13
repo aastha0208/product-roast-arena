@@ -17,3 +17,10 @@ security well, say so and return "No material concern" with no findings.
 A safeguard the artifact does not mention is Missing information, not an
 Explicit issue.
 """
+
+[category_meanings]
+"Access control" = "Who can do what, and how access is granted."
+"Data exposure" = "What could leak, be seen by the wrong people, or be kept too long."
+"Audit trail" = "Whether actions and changes can be traced."
+"Compliance" = "Legal, privacy and policy obligations."
+"AI safety" = "Misuse and model risks in an AI feature. Use only if the artifact has an AI feature."

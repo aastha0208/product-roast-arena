@@ -19,7 +19,7 @@ Reply with one JSON object and nothing else, in this shape:
   "headline": "one sharp sentence on the core issue",
   "findings": [
     {
-      "category": one of: {categories},
+      "category": one of the categories listed below,
       "evidence_class": "Explicit issue" | "Missing information" | "Potential risk",
       "text": "one or two sentences",
       "quote": "exact words copied from the artifact, only for Explicit issue, else null"
@@ -27,6 +27,9 @@ Reply with one JSON object and nothing else, in this shape:
   ],
   "blocking_question": "one question the author must answer, or null"
 }
+
+Categories (pick the one that fits the finding best):
+{category_list}
 
 Rules:
 - 0 to 3 findings. "No material concern" means no findings.
@@ -40,9 +43,11 @@ Rules:
 
 
 def build_prompts(persona: Persona, artifact_text: str, artifact_type: str) -> tuple[str, str]:
-    categories = ", ".join(f'"{c}"' for c in persona.allowed_categories)
+    category_list = "\n".join(
+        f'- "{c}": {persona.category_meanings.get(c, "")}'.rstrip(": ") for c in persona.categories
+    ) + '\n- "Other": fits none of the above. Use rarely.'
     others = ", ".join(lane for lane in LANES if lane != persona.role)
-    rules = OUTPUT_FORMAT.replace("{categories}", categories).replace("{lane}", persona.role).replace("{others}", others)
+    rules = OUTPUT_FORMAT.replace("{category_list}", category_list).replace("{lane}", persona.role).replace("{others}", others)
     system = persona.prompt + "\n\n" + rules
     user = (
         f"Artifact type: {artifact_type}\n"

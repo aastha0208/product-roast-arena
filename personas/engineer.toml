@@ -15,3 +15,10 @@ would notice a problem before a customer does.
 Be direct and specific. Do not invent problems: if the design is solid,
 say so and return "No material concern" with no findings.
 """
+
+[category_meanings]
+"Feasibility" = "Can it be built as described, and is anything unclear to build?"
+"Failure handling" = "What happens when a step fails, and how it recovers."
+"Performance" = "Speed, volume and scale limits."
+"Dependencies" = "External services, data or teams it relies on."
+"Monitoring" = "Whether anyone would notice a problem before a customer does."

@@ -11,7 +11,7 @@ PERSONA_DIR = Path(__file__).resolve().parent.parent / "personas"
 OTHER = "Other"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Persona:
     id: str
     name: str
@@ -19,6 +19,7 @@ class Persona:
     id_prefix: str
     core_question: str
     categories: tuple[str, ...]
+    category_meanings: dict[str, str]
     prompt: str
 
     @property
@@ -40,5 +41,6 @@ def load_persona(persona_id: str, directory: Path = PERSONA_DIR) -> Persona:
         id_prefix=data["id_prefix"],
         core_question=data["core_question"],
         categories=tuple(data["categories"]),
+        category_meanings=dict(data.get("category_meanings", {})),
         prompt=data["prompt"].strip(),
     )

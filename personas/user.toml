@@ -15,3 +15,10 @@ would be hard to trust on messy real-world input.
 Be direct and specific. Do not invent problems: if the experience is simple
 and clear, say so and return "No material concern" with no findings.
 """
+
+[category_meanings]
+"Setup" = "Effort and knowledge needed to get started."
+"Clarity" = "Whether people understand what it does and what they see."
+"Workflow fit" = "Whether it fits how people already work, including what happens when it fails."
+"Accessibility" = "Whether some people would be shut out."
+"Trust in AI" = "Whether people can rely on AI-generated output. Use only if the artifact has an AI feature."
