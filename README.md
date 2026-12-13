@@ -12,7 +12,7 @@ Paste an idea, proposal, spec, pricing change or AI workflow. Four critics revie
 
 https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
 
-<sub>The demo replays the findings and verdict from a real deep roast of the sample spec (`docs/experiments/audit-log-export-panel.md`). The critics' one-line roasts were written for the demo, because that run came before the feature.</sub>
+<sub>The demo replays the findings and verdict from a real deep roast of the sample spec (`docs/experiments/audit-log-export-panel.md`). </sub>
 
 ## Status
 
