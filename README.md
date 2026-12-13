@@ -177,5 +177,8 @@ python -m pytest                                                              # 
 Python, Streamlit, Pydantic, and an OpenAI-compatible client through OpenRouter.
 
 ## Demo Video
-<img width="960" height="600" alt="product-roast-arena-demo" src="https://github.com/user-attachments/assets/27b2976d-11cc-4123-aad6-3ba1ed501dd4" />
+
+https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
+
+
 
