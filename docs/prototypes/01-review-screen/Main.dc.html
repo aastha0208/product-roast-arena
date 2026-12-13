@@ -129,16 +129,16 @@ select,input[type=text],textarea{width:100%;box-sizing:border-box;border:1px sol
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;font-size:14px;line-height:1.5">
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="font-weight:700">Biggest tension</div>
-<div>Richer evidence behind each verdict (End User) means sending more of the inbox and résumé to the model (Security).</div>
+<div>Easy setup for admins (End User) pulls against never handling long-lived storage keys (Security).</div>
 <div style="font-weight:700;margin-top:8px">Unanswered question</div>
-<div>What counts as a correct verdict, and who decides when you override one?</div>
+<div>Which audit fields are customers allowed to export, and who signs that off?</div>
 </div>
 <div style="display:flex;flex-direction:column;gap:6px">
 <div style="font-weight:700">Top 3 fixes before engineering</div>
 <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
-<li>Define how criteria combine into Pursue / Explore / Skip, including ties.</li>
-<li>State which data leaves the machine, to which provider, and for how long.</li>
-<li>Capture a reason on every override so disagreements become eval cases.</li>
+<li>Replace pasted credentials with a role the customer grants.</li>
+<li>Let admins choose exported fields, with personal data off by default.</li>
+<li>Alert the admin when an export fails instead of retrying silently.</li>
 </ol>
 </div>
 </div>
@@ -239,33 +239,33 @@ const CLS = {
 };
 const CRITICS = [
   { id: 'buyer', name: 'Enterprise Buyer', sev: 'major',
-    roast: 'Value is asserted, not measured: there is no baseline for how long judging a posting takes today.',
+    roast: 'Nice to have, but nothing shows which customers are asking for it.',
     findings: [
-      { c: 'missing', t: 'No success metric tied to time saved or interviews landed.' },
-      { c: 'risk', t: 'Eleven unweighted criteria can give two jobs the same verdict for opposite reasons.' }
+      { c: 'missing', t: 'No customer request or deal named, and no plan tier for the feature.' },
+      { c: 'risk', t: 'Security-conscious buyers may reject pasted credentials and never turn it on.' }
     ],
-    question: 'What number would prove this beats your current Trello routine?' },
+    question: 'Which customers asked for scheduled S3 export, and what do they do today?' },
   { id: 'sec', name: 'Security & Compliance', sev: 'major',
-    roast: 'It reads your inbox and résumé, and the spec never says where either goes.',
+    roast: 'Long-lived keys pasted into a settings page, with no word on how they are stored.',
     findings: [
-      { c: 'explicit', t: 'Gmail access is scoped, but the model provider receiving the content is not named.', q: 'job-alert emails via read-only Gmail access' },
-      { c: 'missing', t: 'No retention or deletion rule for fetched emails and postings.' }
+      { c: 'explicit', t: 'Credentials are pasted by the admin, with no encryption, masking or scoping described.', q: 'credentials the admin pastes into the settings page' },
+      { c: 'missing', t: 'No rule on which admin roles can change the destination bucket.' }
     ],
-    question: 'Which data leaves the machine, and for how long is it kept?' },
+    question: 'How are the credentials stored, and who can change where exports go?' },
   { id: 'oncall', name: 'On-Call Engineer', sev: 'minor',
-    roast: 'When a job site changes its HTML, the finder quietly returns zero postings and the day just looks slow.',
+    roast: 'If the customer changes bucket permissions, exports fail quietly and nobody notices the gap.',
     findings: [
-      { c: 'risk', t: 'Silent scraper failure is indistinguishable from a quiet job market.' },
-      { c: 'missing', t: 'No behaviour defined when the model returns malformed output.' }
+      { c: 'risk', t: 'A failed export waits a full cycle to retry, and may never backfill the missed window.' },
+      { c: 'missing', t: 'No limit on export size for large tenants.' }
     ],
-    question: 'How will you know the finder broke before you miss a posting?' },
+    question: 'How will anyone know an export failed before the audit trail has a hole?' },
   { id: 'user', name: 'End User', sev: 'critical',
-    roast: 'I can override a verdict, but nothing learns from it, so I will stop trusting the scores within a week.',
+    roast: 'Schedule, format and folder all required before the first export, and no defaults.',
     findings: [
-      { c: 'explicit', t: 'Evidence is promised per verdict, but its format and length are undefined.', q: 'returns APPLY / EXPLORE / SKIP with evidence' },
-      { c: 'missing', t: 'No reason captured when the user disagrees with a verdict.' }
+      { c: 'explicit', t: 'Admins must configure everything up front, with no defaults and no test step.', q: 'Admins must configure schedule, file format and path prefix before the first export runs' },
+      { c: 'missing', t: 'No status on the settings page showing the last run or failure.' }
     ],
-    question: 'What happens to an override after you click it?' }
+    question: 'What does the admin see when an export fails?' }
 ];
 const pill = (bg, fg) => `background:${bg};color:${fg};border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;align-self:flex-start`;
 
@@ -275,8 +275,8 @@ class Component extends DCLogic {
     const per = {}; PERSONAS.forEach((x) => { per[x.id] = MODELS[0]; });
     this.state = {
       mode: 'panel', tie: true, global: MODELS[0], per,
-      artifact: 'Feature specification', name: 'JOE V0 spec',
-      spec: '# Job Opportunity Evaluator V0\nEvaluates a job description against a candidate profile across career fit, attainability and feasibility,\nand returns APPLY / EXPLORE / SKIP with evidence. Ingests job-alert emails via read-only Gmail access…',
+      artifact: 'Feature specification', name: 'Scheduled audit-log export',
+      spec: '# Scheduled audit-log export\nAdmins can schedule a daily or hourly export of audit logs to an S3 bucket they own.\nExports are written using credentials the admin pastes into the settings page…',
       ran: true, downloaded: false, tipOpen: false, runs: []
     };
     this.state.runs = [this.makeRun(this.state, 1, 'Feature specification')];

@@ -177,3 +177,7 @@ python -m pytest                                                              # 
 ## Planned stack
 
 Python, Streamlit, Pydantic, and an OpenAI-compatible client. Claude is the default model; OpenRouter can be swapped in later for other models.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
