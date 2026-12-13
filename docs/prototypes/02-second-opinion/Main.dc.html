@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product Roast Arena: second opinion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:#1c63c8}a:hover{color:#124a99}
+select,textarea,button{font-family:inherit;font-size:14px}
+select,textarea{width:100%;box-sizing:border-box;border:1px solid #d5d8de;border-radius:8px;padding:9px 10px;background:#fff;color:#262730}
+</style>
+</helmet>
+<div style="font-family:'Source Sans 3',system-ui,sans-serif;color:#262730;min-height:100vh;display:flex;justify-content:center">
+<main style="width:100%;max-width:980px;padding:40px 28px 64px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px">
+
+<header style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:34px;font-weight:700;letter-spacing:-.01em">Product Roast Arena</h1>
+<p style="margin:0;font-size:16px;color:#5c5f6a">Cross-functional spec review before engineering starts.</p>
+</header>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;flex-direction:column;gap:6px;max-width:320px">
+<label for="atype" style="font-size:14px;font-weight:600">What are you reviewing?</label>
+<select id="atype" value="{{ artifact }}" onChange="{{ setArtifact }}">
+<sc-for list="{{ artifacts }}" as="a" hint-placeholder-count="5"><option value="{{ a.id }}">{{ a.id }}</option></sc-for>
+</select>
+</div>
+<label for="spec" style="font-size:14px;font-weight:600">Paste it here</label>
+<textarea id="spec" rows="5" value="{{ spec }}" onChange="{{ setSpec }}" style="font-family:'Source Code Pro',monospace;font-size:13px;line-height:1.5;resize:vertical"></textarea>
+<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+<button onClick="{{ run }}" style="background:#ff4b4b;color:#fff;border:0;border-radius:8px;padding:12px 26px;font-weight:600;font-size:15px;cursor:pointer;min-height:44px">Roast it</button>
+<span style="font-size:13px;color:#5c5f6a">About 30 seconds. Four critics review it, then a moderator decides.</span>
+</div>
+</section>
+
+<sc-if value="{{ isReview }}" hint-placeholder-val="{{ true }}">
+<section style="display:flex;flex-direction:column;gap:18px">
+<div style="background:#fff7e8;border:1px solid #f3d6a4;border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9a4a00">Verdict · {{ stageQ }}</div>
+<div style="font-size:26px;font-weight:700;color:#9a4a00">Proceed with conditions</div>
+<div style="font-size:14px;line-height:1.5"><b>Next move:</b> Decide how exports authenticate to the customer's bucket, and how admins learn that an export failed.</div>
+<div style="font-size:12px;color:#7a5a2a">Reviewed by Claude</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px">
+<sc-for list="{{ claudeRows }}" as="c" hint-placeholder-count="4">
+<article style="border:1px solid #e3e5ea;border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+<div style="font-size:15px;font-weight:700">{{ c.persona }}</div>
+<span style="{{ c.sevStyle }}">{{ c.sevLabel }}</span>
+</div>
+<div style="font-size:14px;line-height:1.45">{{ c.text }}</div>
+</article>
+</sc-for>
+</div>
+
+<div style="border:1px dashed #b9bdc6;border-radius:12px;padding:20px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:#fafbfc">
+<div style="display:flex;flex-direction:column;gap:4px;flex:1 1 320px">
+<div style="font-size:16px;font-weight:700">Want a second opinion?</div>
+<div style="font-size:14px;color:#5c5f6a;line-height:1.45">Run the same review on GPT and Gemini, and see where all three agree and where they don't.</div>
+</div>
+<button onClick="{{ compare }}" style="background:#262730;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-weight:600;font-size:15px;cursor:pointer;min-height:44px">Get a second opinion</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isCompare }}" hint-placeholder-val="{{ false }}">
+<section style="display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+<h2 style="margin:0;font-size:22px">Three opinions · {{ stageQ }}</h2>
+<button onClick="{{ back }}" style="background:transparent;border:0;color:#1c63c8;font-weight:600;cursor:pointer;min-height:44px;padding:0 4px">Back to the first review</button>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<sc-for list="{{ verdicts }}" as="v" hint-placeholder-count="3">
+<div style="{{ v.boxStyle }}">
+<div style="font-size:13px;color:#5c5f6a;font-weight:600">{{ v.model }}</div>
+<div style="font-size:18px;font-weight:700;color:{{ v.color }}">{{ v.verdict }}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="background:#fde8e8;border-radius:10px;padding:14px 18px;font-size:14px;line-height:1.5;color:#7f1d1d"><b>The models disagree on the verdict.</b> Claude and GPT say Proceed with conditions. Gemini says Rework, because the export sends personal data in log fields unredacted. That's the question to settle first.</div>
+
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+<h3 style="margin:0;font-size:17px">{{ g.title }}</h3>
+<span style="font-size:13px;color:#5c5f6a">{{ g.hint }}</span>
+</div>
+<sc-for list="{{ g.items }}" as="f" hint-placeholder-count="2">
+<div style="border:1px solid #e3e5ea;border-radius:10px;padding:12px 16px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:6px;flex:1 1 380px;min-width:0">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<span style="font-size:13px;font-weight:700">{{ f.persona }}</span>
+<span style="{{ f.sevStyle }}">{{ f.sevLabel }}</span>
+</div>
+<div style="font-size:14px;line-height:1.45">{{ f.text }}</div>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+<sc-for list="{{ f.by }}" as="m" hint-placeholder-count="2"><span style="background:#eef1f5;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600">{{ m }}</span></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<h3 style="margin:0;font-size:17px">Read each full review</h3>
+<div role="tablist" style="display:flex;gap:6px;border-bottom:1px solid #e3e5ea">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.model }}</button>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{ tabRows }}" as="c" hint-placeholder-count="4">
+<div style="display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45;border-bottom:1px solid #f0f1f4;padding:8px 0">
+<span style="{{ c.sevStyle }}">{{ c.sevLabel }}</span>
+<div><b>{{ c.persona }}:</b> {{ c.text }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<button style="background:#fff;border:1px solid #d5d8de;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;min-height:44px">Download comparison report</button>
+<span style="font-size:13px;color:#8a8d96">Sample output · illustrative findings</span>
+</div>
+</section>
+</sc-if>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2100}}'>
+const ARTIFACTS = [
+  { id: 'Product idea', q: 'Ready for discovery?' },
+  { id: 'Feature proposal', q: 'Ready for prioritization?' },
+  { id: 'Feature specification', q: 'Ready for engineering?' },
+  { id: 'Pricing change', q: 'Ready for rollout?' },
+  { id: 'AI workflow', q: 'Ready for controlled deployment?' }
+];
+const SEV = {
+  critical: ['Critical', '#fde8e8', '#9b1c1c'],
+  major: ['Major', '#fff1e0', '#9a4a00'],
+  minor: ['Minor', '#fef7d7', '#6f5300']
+};
+const pill = (k) => `background:${SEV[k][1]};color:${SEV[k][2]};border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap`;
+const FINDINGS = [
+  { persona: 'Security & Compliance', sev: 'critical', by: ['Claude', 'GPT', 'Gemini'], text: 'The spec never says how exports get into the customer’s bucket: a role they grant, or keys they hand over.' },
+  { persona: 'On-Call Engineer', sev: 'major', by: ['Claude', 'GPT', 'Gemini'], text: 'If the customer changes bucket permissions, exports fail quietly and the audit trail has gaps nobody notices.' },
+  { persona: 'Enterprise Buyer', sev: 'major', by: ['Claude', 'GPT'], text: 'No word on who pays for export volume. Large tenants will see unpredictable storage and transfer costs.' },
+  { persona: 'End User', sev: 'minor', by: ['GPT', 'Gemini'], text: 'Admins must set schedule, format and folder before the first export. There are no sensible defaults.' },
+  { persona: 'Security & Compliance', sev: 'critical', by: ['Gemini'], text: 'Log fields include user emails and IP addresses, and the export sends them unredacted.' },
+  { persona: 'On-Call Engineer', sev: 'minor', by: ['Claude'], text: 'Very large tenants could hit storage rate limits during hourly exports.' }
+];
+const MODELS = ['Claude', 'GPT', 'Gemini'];
+const VERDICTS = { Claude: 'Proceed with conditions', GPT: 'Proceed with conditions', Gemini: 'Rework' };
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = {
+      stage: 'review', tab: 'Claude', artifact: 'Feature specification',
+      spec: '# Scheduled audit-log export\nAdmins can schedule a daily or hourly export of audit logs to an S3 bucket they own.\nAdmins must configure schedule, file format and path prefix before the first export runs…'
+    };
+  }
+  rowsFor(model) {
+    return FINDINGS.filter((f) => f.by.indexOf(model) >= 0).map((f) => ({ persona: f.persona, text: f.text, sevLabel: SEV[f.sev][0], sevStyle: pill(f.sev) }));
+  }
+  renderVals() {
+    const s = this.state;
+    const stage = ARTIFACTS.find((a) => a.id === s.artifact) || ARTIFACTS[2];
+    const item = (f) => ({ persona: f.persona, text: f.text, by: f.by, sevLabel: SEV[f.sev][0], sevStyle: pill(f.sev) });
+    const tabOn = 'background:transparent;border:0;border-bottom:3px solid #ff4b4b;padding:10px 16px;font-weight:700;cursor:pointer;min-height:44px;color:#262730;margin-bottom:-1px';
+    const tabOff = 'background:transparent;border:0;border-bottom:3px solid transparent;padding:10px 16px;font-weight:600;cursor:pointer;min-height:44px;color:#5c5f6a;margin-bottom:-1px';
+    return {
+      artifacts: ARTIFACTS, artifact: s.artifact, spec: s.spec, stageQ: stage.q,
+      isReview: s.stage === 'review', isCompare: s.stage === 'compare',
+      claudeRows: this.rowsFor('Claude').slice(0, 4),
+      verdicts: MODELS.map((m) => {
+        const odd = VERDICTS[m] === 'Rework';
+        return {
+          model: m, verdict: VERDICTS[m], color: odd ? '#9b1c1c' : '#9a4a00',
+          boxStyle: 'border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;' + (odd ? 'background:#fde8e8;border:2px solid #e8a3a3' : 'background:#fff7e8;border:1px solid #f3d6a4')
+        };
+      }),
+      groups: [
+        { title: 'All three agree', hint: 'Trust these most', items: FINDINGS.filter((f) => f.by.length === 3).map(item) },
+        { title: 'Two of three', hint: 'Likely real', items: FINDINGS.filter((f) => f.by.length === 2).map(item) },
+        { title: 'Only one model', hint: 'Worth a look, may be noise', items: FINDINGS.filter((f) => f.by.length === 1).map(item) }
+      ],
+      tabs: MODELS.map((m) => ({ model: m, selected: s.tab === m, style: s.tab === m ? tabOn : tabOff, pick: () => this.setState({ tab: m }) })),
+      tabRows: this.rowsFor(s.tab),
+      setArtifact: (e) => this.setState({ artifact: e.target.value }),
+      setSpec: (e) => this.setState({ spec: e.target.value }),
+      run: () => this.setState({ stage: 'review' }),
+      compare: () => this.setState({ stage: 'compare' }),
+      back: () => this.setState({ stage: 'review' })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product Roast Arena</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&amp;family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fff}
+a{color:#1c63c8}a:hover{color:#124a99}
+select,input,textarea,button{font-family:inherit;font-size:14px}
+select,input[type=text],textarea{width:100%;box-sizing:border-box;border:1px solid #d5d8de;border-radius:8px;padding:9px 10px;background:#fff;color:#262730}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;font-size:13px}
+.t th,.t td{border-bottom:1px solid #e6e8ec;padding:8px 10px;text-align:left;vertical-align:top}
+.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="font-family:'Source Sans 3',system-ui,sans-serif;color:#262730;display:flex;flex-wrap:wrap;min-height:100vh">
+
+<aside style="flex:1 1 300px;max-width:340px;background:#f0f2f6;padding:28px 22px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px">
+<div>
+<div style="font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5c5f6a">Run settings</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:2px;position:relative">
+<div style="font-size:14px;font-weight:600">Mode</div>
+<button onClick="{{ toggleTip }}" onMouseEnter="{{ showTip }}" onMouseLeave="{{ hideTip }}" aria-label="How Panel and Single prompt differ" aria-expanded="{{ tipOpen }}" style="width:44px;height:44px;border:0;background:transparent;padding:0;cursor:pointer;display:flex;align-items:center;justify-content:center"><span style="width:20px;height:20px;border-radius:999px;border:1.5px solid #8a8d96;color:#5c5f6a;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif">i</span></button>
+<sc-if value="{{ tipOpen }}" hint-placeholder-val="{{ false }}">
+<div role="tooltip" style="position:absolute;top:44px;left:0;z-index:5;width:290px;background:#262730;color:#fff;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px">
+<div><b>Panel:</b> four critics each review alone, without seeing each other. Then a moderator decides. 5 calls.</div>
+<div><b>Single prompt:</b> one call writes all four reviews and the verdict. Cheaper and faster, but the roles can blend together.</div>
+</div>
+</sc-if>
+</div>
+<div style="display:flex;background:#e2e5eb;border-radius:10px;padding:4px;gap:4px">
+<button onClick="{{ setPanel }}" style="{{ panelBtn }}">Panel (5 calls)</button>
+<button onClick="{{ setSingle }}" style="{{ singleBtn }}">Single prompt (1 call)</button>
+</div>
+<div style="font-size:13px;color:#5c5f6a;line-height:1.4">{{ modeHelp }}</div>
+</div>
+
+<sc-if value="{{ isPanel }}" hint-placeholder-val="{{ true }}">
+<label style="display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer;min-height:44px">
+<input type="checkbox" checked="{{ tie }}" onChange="{{ toggleTie }}" style="width:18px;height:18px;accent-color:#ff4b4b">
+<span>Use one model for every persona</span>
+</label>
+</sc-if>
+
+<sc-if value="{{ showGlobal }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="globalModel" style="font-size:14px;font-weight:600">{{ globalLabel }}</label>
+<select id="globalModel" value="{{ global }}" onChange="{{ setGlobal }}">
+<sc-for list="{{ models }}" as="m" hint-placeholder-count="4"><option value="{{ m }}">{{ m }}</option></sc-for>
+</select>
+</div>
+</sc-if>
+
+<sc-if value="{{ showPer }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{ perRows }}" as="p" hint-placeholder-count="5">
+<div style="display:flex;flex-direction:column;gap:6px">
+<label style="font-size:14px;font-weight:600">{{ p.name }}</label>
+<select value="{{ p.model }}" onChange="{{ p.pick }}" aria-label="{{ p.name }} model">
+<sc-for list="{{ models }}" as="m" hint-placeholder-count="4"><option value="{{ m }}">{{ m }}</option></sc-for>
+</select>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="border-top:1px solid #d5d8de;padding-top:18px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#5c5f6a;line-height:1.5">
+<div><b style="color:#262730">Prompt version:</b> v0.3</div>
+<div><b style="color:#262730">Schema retries:</b> 1 on invalid output</div>
+<div><b style="color:#262730">Log:</b> runs.jsonl</div>
+</div>
+</aside>
+
+<main style="flex:999 1 560px;min-width:0;padding:36px 44px 60px;box-sizing:border-box;display:flex;flex-direction:column;gap:26px;max-width:1100px">
+<header style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:34px;font-weight:700;letter-spacing:-.01em">Product Roast Arena</h1>
+<p style="margin:0;font-size:16px;color:#5c5f6a">Stress-test a product decision through four critics and a moderator before engineering starts.</p>
+</header>
+
+<section style="display:flex;flex-direction:column;gap:14px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="atype" style="font-size:14px;font-weight:600">Artifact type</label>
+<select id="atype" value="{{ artifact }}" onChange="{{ setArtifact }}">
+<sc-for list="{{ artifacts }}" as="a" hint-placeholder-count="5"><option value="{{ a.id }}">{{ a.id }}</option></sc-for>
+</select>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<label for="aname" style="font-size:14px;font-weight:600">Artifact name</label>
+<input id="aname" type="text" value="{{ name }}" onChange="{{ setName }}">
+</div>
+</div>
+<div style="font-size:13px;color:#5c5f6a">Decision being evaluated: <b style="color:#262730">{{ stageQ }}</b></div>
+<label for="spec" style="font-size:14px;font-weight:600">Paste the artifact</label>
+<textarea id="spec" rows="6" value="{{ spec }}" onChange="{{ setSpec }}" style="font-family:'Source Code Pro',monospace;font-size:13px;line-height:1.5;resize:vertical"></textarea>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<button onClick="{{ run }}" style="background:#ff4b4b;color:#fff;border:0;border-radius:8px;padding:12px 22px;font-weight:600;font-size:15px;cursor:pointer;min-height:44px">Run reality check</button>
+<span style="font-size:13px;color:#5c5f6a">{{ runSummary }}</span>
+</div>
+</section>
+
+<sc-if value="{{ ran }}" hint-placeholder-val="{{ true }}">
+<section style="display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px">
+<span style="background:#eef1f5;border-radius:999px;padding:4px 10px">{{ last.modeLabel }}</span>
+<span style="background:#eef1f5;border-radius:999px;padding:4px 10px">{{ last.modelsLabel }}</span>
+<span style="background:#e6f4ea;color:#1e6b34;border-radius:999px;padding:4px 10px">Schema valid ✓</span>
+<span style="background:#eef1f5;border-radius:999px;padding:4px 10px">{{ last.latency }}</span>
+<span style="background:#eef1f5;border-radius:999px;padding:4px 10px">{{ last.cost }}</span>
+<span style="color:#8a8d96">Sample output · illustrative findings</span>
+</div>
+
+<div style="background:#fff7e8;border:1px solid #f3d6a4;border-radius:12px;padding:22px 24px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:baseline">
+<div style="font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9a4a00">Moderator verdict · {{ stageQ }}</div>
+<div style="font-size:13px;color:#7a5a2a">{{ last.modLabel }}</div>
+</div>
+<div style="font-size:26px;font-weight:700;color:#9a4a00">Proceed with conditions</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;font-size:14px;line-height:1.5">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-weight:700">Biggest tension</div>
+<div>Richer evidence behind each verdict (End User) means sending more of the inbox and résumé to the model (Security).</div>
+<div style="font-weight:700;margin-top:8px">Unanswered question</div>
+<div>What counts as a correct verdict, and who decides when you override one?</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="font-weight:700">Top 3 fixes before engineering</div>
+<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px">
+<li>Define how criteria combine into Pursue / Explore / Skip, including ties.</li>
+<li>State which data leaves the machine, to which provider, and for how long.</li>
+<li>Capture a reason on every override so disagreements become eval cases.</li>
+</ol>
+</div>
+</div>
+</div>
+
+<sc-if value="{{ isPanelRun }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+<sc-for list="{{ critics }}" as="c" hint-placeholder-count="4">
+<article style="border:1px solid #e3e5ea;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+<div style="font-size:16px;font-weight:700">{{ c.name }}</div>
+<span style="{{ c.sevStyle }}">{{ c.sevLabel }}</span>
+</div>
+<div style="font-size:12px;color:#8a8d96;font-family:'Source Code Pro',monospace">{{ c.model }}</div>
+<div style="font-size:15px;font-weight:600;line-height:1.4">{{ c.roast }}</div>
+<sc-for list="{{ c.findings }}" as="f" hint-placeholder-count="2">
+<div style="display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.45">
+<span style="{{ f.clsStyle }}">{{ f.cls }}</span>
+<div>{{ f.text }}</div>
+<sc-if value="{{ f.hasQuote }}" hint-placeholder-val="{{ false }}"><div style="font-size:13px;color:#5c5f6a;font-style:italic">Evidence: “{{ f.quote }}”</div></sc-if>
+</div>
+</sc-for>
+<div style="font-size:13px;background:#f6f7f9;border-radius:8px;padding:8px 10px;line-height:1.4"><b>Must answer:</b> {{ c.question }}</div>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSingleRun }}" hint-placeholder-val="{{ false }}">
+<article style="border:1px solid #e3e5ea;border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="font-size:16px;font-weight:700">Combined review · one call</div>
+<sc-for list="{{ critics }}" as="c" hint-placeholder-count="4">
+<div style="display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45;border-top:1px solid #eef0f3;padding-top:10px">
+<span style="{{ c.sevStyle }}">{{ c.sevLabel }}</span>
+<div><b>{{ c.name }}:</b> {{ c.roast }}</div>
+</div>
+</sc-for>
+</article>
+</sc-if>
+
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<button onClick="{{ download }}" style="background:#fff;border:1px solid #d5d8de;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;min-height:44px">Download Markdown report</button>
+<sc-if value="{{ downloaded }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:#1e6b34">roast-report.md ready (prototype)</span></sc-if>
+</div>
+</section>
+</sc-if>
+
+<section style="display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:20px">Run log</h2>
+<div style="font-size:13px;color:#5c5f6a">Every run is saved with its full configuration, so you can compare later.</div>
+<div style="overflow-x:auto;border:1px solid #e3e5ea;border-radius:10px">
+<table class="t">
+<thead><tr>
+<th scope="col" style="width:8%">#</th>
+<th scope="col" style="width:14%">Mode</th>
+<th scope="col" style="width:36%">Models</th>
+<th scope="col" style="width:18%">Artifact</th>
+<th scope="col" style="width:12%">Latency</th>
+<th scope="col" style="width:12%">Cost</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ runs }}" as="r" hint-placeholder-count="3">
+<tr><td>{{ r.n }}</td><td>{{ r.modeLabel }}</td><td style="font-family:'Source Code Pro',monospace;font-size:12px">{{ r.modelsLabel }}</td><td>{{ r.artifact }}</td><td>{{ r.latency }}</td><td>{{ r.cost }}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2050}}'>
+const MODELS = ['claude-sonnet-5-5', 'gpt-5.1', 'gemini-3-pro', 'gemma-3-27b (local)'];
+const PERSONAS = [
+  { id: 'buyer', name: 'Enterprise Buyer' },
+  { id: 'sec', name: 'Security & Compliance' },
+  { id: 'oncall', name: 'On-Call Engineer' },
+  { id: 'user', name: 'End User' },
+  { id: 'mod', name: 'Moderator' }
+];
+const ARTIFACTS = [
+  { id: 'Product idea', q: 'Ready for discovery?' },
+  { id: 'Feature proposal', q: 'Ready for prioritization?' },
+  { id: 'Feature specification', q: 'Ready for engineering?' },
+  { id: 'Pricing change', q: 'Ready for rollout?' },
+  { id: 'AI workflow', q: 'Ready for controlled deployment?' }
+];
+const SEV = {
+  critical: ['Critical', '#fde8e8', '#9b1c1c'],
+  major: ['Major', '#fff1e0', '#9a4a00'],
+  minor: ['Minor', '#fef7d7', '#6f5300'],
+  none: ['No material concern', '#e6f4ea', '#1e6b34']
+};
+const CLS = {
+  explicit: ['Explicit issue', '#e8effa', '#1c4f9c'],
+  missing: ['Missing information', '#f1ecfa', '#5b3a99'],
+  risk: ['Potential risk', '#eef1f5', '#454852']
+};
+const CRITICS = [
+  { id: 'buyer', name: 'Enterprise Buyer', sev: 'major',
+    roast: 'Value is asserted, not measured: there is no baseline for how long judging a posting takes today.',
+    findings: [
+      { c: 'missing', t: 'No success metric tied to time saved or interviews landed.' },
+      { c: 'risk', t: 'Eleven unweighted criteria can give two jobs the same verdict for opposite reasons.' }
+    ],
+    question: 'What number would prove this beats your current Trello routine?' },
+  { id: 'sec', name: 'Security & Compliance', sev: 'major',
+    roast: 'It reads your inbox and résumé, and the spec never says where either goes.',
+    findings: [
+      { c: 'explicit', t: 'Gmail access is scoped, but the model provider receiving the content is not named.', q: 'job-alert emails via read-only Gmail access' },
+      { c: 'missing', t: 'No retention or deletion rule for fetched emails and postings.' }
+    ],
+    question: 'Which data leaves the machine, and for how long is it kept?' },
+  { id: 'oncall', name: 'On-Call Engineer', sev: 'minor',
+    roast: 'When a job site changes its HTML, the finder quietly returns zero postings and the day just looks slow.',
+    findings: [
+      { c: 'risk', t: 'Silent scraper failure is indistinguishable from a quiet job market.' },
+      { c: 'missing', t: 'No behaviour defined when the model returns malformed output.' }
+    ],
+    question: 'How will you know the finder broke before you miss a posting?' },
+  { id: 'user', name: 'End User', sev: 'critical',
+    roast: 'I can override a verdict, but nothing learns from it, so I will stop trusting the scores within a week.',
+    findings: [
+      { c: 'explicit', t: 'Evidence is promised per verdict, but its format and length are undefined.', q: 'returns APPLY / EXPLORE / SKIP with evidence' },
+      { c: 'missing', t: 'No reason captured when the user disagrees with a verdict.' }
+    ],
+    question: 'What happens to an override after you click it?' }
+];
+const pill = (bg, fg) => `background:${bg};color:${fg};border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap;align-self:flex-start`;
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const per = {}; PERSONAS.forEach((x) => { per[x.id] = MODELS[0]; });
+    this.state = {
+      mode: 'panel', tie: true, global: MODELS[0], per,
+      artifact: 'Feature specification', name: 'JOE V0 spec',
+      spec: '# Job Opportunity Evaluator V0\nEvaluates a job description against a candidate profile across career fit, attainability and feasibility,\nand returns APPLY / EXPLORE / SKIP with evidence. Ingests job-alert emails via read-only Gmail access…',
+      ran: true, downloaded: false, tipOpen: false, runs: []
+    };
+    this.state.runs = [this.makeRun(this.state, 1, 'Feature specification')];
+  }
+  modelsFor(s) {
+    if (s.mode === 'single') return { label: s.global, mod: s.global, map: null };
+    if (s.tie) return { label: 'All 5: ' + s.global, mod: s.global, map: null };
+    const parts = PERSONAS.map((x) => x.name.split(' ')[0] + '=' + s.per[x.id].split(' ')[0]);
+    return { label: parts.join(' · '), mod: s.per.mod, map: s.per };
+  }
+  makeRun(s, n, artifact) {
+    const m = this.modelsFor(s);
+    const panel = s.mode === 'panel';
+    return {
+      n, artifact, map: m.map, single: !panel,
+      modeLabel: panel ? 'Panel' : 'Single prompt',
+      modelsLabel: m.label,
+      modLabel: panel ? 'Moderator: ' + m.mod : 'Verdict from the same call',
+      latency: panel ? '~38 s' : '~14 s',
+      cost: panel ? '~$0.21' : '~$0.05'
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const isPanel = s.mode === 'panel';
+    const segOn = 'flex:1;border:0;border-radius:8px;padding:9px 6px;font-weight:600;cursor:pointer;min-height:44px;background:#fff;color:#262730;box-shadow:0 1px 2px rgba(0,0,0,.08)';
+    const segOff = 'flex:1;border:0;border-radius:8px;padding:9px 6px;font-weight:600;cursor:pointer;min-height:44px;background:transparent;color:#5c5f6a';
+    const last = s.runs[s.runs.length - 1];
+    const stage = ARTIFACTS.find((a) => a.id === s.artifact) || ARTIFACTS[2];
+    const critics = CRITICS.map((c) => {
+      const sv = SEV[c.sev];
+      return {
+        name: c.name, roast: c.roast, question: c.question, sevLabel: sv[0],
+        sevStyle: pill(sv[1], sv[2]),
+        model: last.map ? last.map[c.id] : last.modelsLabel.replace('All 5: ', ''),
+        findings: c.findings.map((f) => ({ cls: CLS[f.c][0], clsStyle: pill(CLS[f.c][1], CLS[f.c][2]), text: f.t, quote: f.q || '', hasQuote: !!f.q }))
+      };
+    });
+    return {
+      models: MODELS, artifacts: ARTIFACTS,
+      isPanel, tie: s.tie, global: s.global,
+      showGlobal: !isPanel || s.tie, showPer: isPanel && !s.tie,
+      globalLabel: isPanel ? 'Model (all personas + moderator)' : 'Model',
+      modeHelp: isPanel ? 'Four critics review independently, then a moderator synthesises.' : 'One prompt covers all four perspectives and the verdict.',
+      panelBtn: isPanel ? segOn : segOff, singleBtn: isPanel ? segOff : segOn,
+      perRows: PERSONAS.map((x) => ({ name: x.name, model: s.per[x.id], pick: (e) => this.setState({ per: { ...this.state.per, [x.id]: e.target.value } }) })),
+      artifact: s.artifact, name: s.name, spec: s.spec, stageQ: stage.q,
+      runSummary: isPanel ? '5 LLM calls · ~38 s · ~$0.21 per run (estimate)' : '1 LLM call · ~14 s · ~$0.05 per run (estimate)',
+      ran: s.ran, last, critics,
+      isPanelRun: !last.single, isSingleRun: last.single,
+      downloaded: s.downloaded,
+      tipOpen: s.tipOpen,
+      toggleTip: () => this.setState({ tipOpen: !this.state.tipOpen }),
+      showTip: () => this.setState({ tipOpen: true }),
+      hideTip: () => this.setState({ tipOpen: false }),
+      runs: s.runs.slice().reverse(),
+      setPanel: () => this.setState({ mode: 'panel' }),
+      setSingle: () => this.setState({ mode: 'single' }),
+      toggleTie: () => this.setState({ tie: !this.state.tie }),
+      setGlobal: (e) => this.setState({ global: e.target.value }),
+      setArtifact: (e) => this.setState({ artifact: e.target.value }),
+      setName: (e) => this.setState({ name: e.target.value }),
+      setSpec: (e) => this.setState({ spec: e.target.value }),
+      run: () => {
+        const st = this.state;
+        const r = this.makeRun(st, st.runs.length + 1, st.artifact);
+        this.setState({ ran: true, downloaded: false, runs: st.runs.concat([r]) });
+      },
+      download: () => this.setState({ downloaded: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
