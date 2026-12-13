@@ -2,7 +2,7 @@
 
 **Cross-functional review before engineering starts.**
 
-Four AI critics roast your product idea so your customers don't have to, then a moderator weighs their views into one verdict.
+Four AI critics roast you so your customers don't have to. Then a moderator weighs their views into one verdict.
 
 Paste a product idea, feature spec, pricing change or AI workflow. Four critics review it independently: an Enterprise Buyer, a Security & Compliance reviewer, an On-Call Engineer and an End User. Then a moderator gives a stage-aware verdict (Proceed, Proceed with conditions, or Rework), names the biggest tension between the critics, and suggests the next move.
 

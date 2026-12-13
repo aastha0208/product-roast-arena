@@ -53,7 +53,7 @@ def html(markup: str) -> None:
 html(
     f'<div class="pra-hero"><div class="pra-mark">{FLAME}</div><div class="pra-hero-text">'
     '<h1 class="pra-title">Product Roast Arena</h1>'
-    "<p class=\"pra-tagline\">Four AI critics roast your product idea so your customers don't have to.</p></div>"
+    "<p class=\"pra-tagline\">Four AI critics roast you so your customers don't have to.</p></div>"
     f'<span class="pra-chip">Reviewed by <b>{escape(model_label(model_from_env()))}</b></span></div>'
 )
 
