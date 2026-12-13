@@ -8,7 +8,7 @@ Paste a product idea, feature spec, pricing change or AI workflow. Four critics 
 
 ## Status
 
-Building V1. Steps 1–2 of 6 are done: all four critics run in parallel and return checked, structured reviews. The spec and the prototypes that shaped it are in `docs/`.
+Building V1. Steps 1–3 of 6 are done: four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. The spec and the prototypes that shaped it are in `docs/`.
 
 ## What's here
 
@@ -34,6 +34,7 @@ pip install -r requirements.txt
 cp .env.example .env          # then put your Anthropic API key in .env
 python -m arena.cli --file examples/audit_log_export.md                       # all four critics
 python -m arena.cli --file examples/audit_log_export.md --persona gatekeeper  # one critic
+python -m arena.cli --file examples/audit_log_export.md --type "Product idea" --evidence "Just a hunch"
 python -m pytest              # tests use a fake model, no API key needed
 ```
 

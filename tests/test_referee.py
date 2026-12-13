@@ -1,0 +1,129 @@
+"""Step 3 tests: verdict rules and The Referee. No API calls."""
+
+import json
+from pathlib import Path
+
+from arena.panel import PANEL
+from arena.personas import load_persona
+from arena.review import run_review
+from arena.rules import allowed_verdicts, apply_rules
+from arena.schemas import Context, CriticResult, CriticReview
+
+ARTIFACT = (Path(__file__).resolve().parent.parent / "examples" / "audit_log_export.md").read_text()
+
+
+def critic(severity, status="ok"):
+    if status != "ok":
+        return CriticResult(persona_id="x", model="m", status="error", error="down")
+    review = CriticReview(persona_id="x", persona_name="X", role="R", severity=severity, headline="h", findings=[])
+    return CriticResult(persona_id="x", model="m", status="ok", review=review)
+
+
+# --- rules -----------------------------------------------------------------
+
+
+def test_critical_blocks_proceed():
+    allowed, notes = allowed_verdicts([critic("Critical"), critic("Minor")], "Feature specification", Context())
+    assert "Proceed" not in allowed and notes
+
+
+def test_all_minor_blocks_rework():
+    allowed, _ = allowed_verdicts([critic("Minor"), critic("No material concern")], "Feature specification", Context())
+    assert allowed == ["Proceed", "Proceed with conditions"]
+
+
+def test_missing_critic_blocks_proceed():
+    allowed, _ = allowed_verdicts([critic("Minor"), critic(None, status="error")], "Feature specification", Context())
+    assert "Proceed" not in allowed
+
+
+def test_hunch_on_product_idea_blocks_proceed():
+    allowed, _ = allowed_verdicts([critic("Minor")], "Product idea", Context(evidence="Just a hunch"))
+    assert "Proceed" not in allowed
+
+
+def test_hunch_on_a_spec_does_not_apply():
+    allowed, _ = allowed_verdicts([critic("Minor")], "Feature specification", Context(evidence="Just a hunch"))
+    assert "Proceed" in allowed
+
+
+def test_conflict_with_priority_blocks_proceed():
+    allowed, _ = allowed_verdicts([critic("Major")], "Feature proposal", Context(priority_fit="Conflicts"))
+    assert "Proceed" not in allowed
+
+
+def test_forbidden_verdict_moves_to_nearest_allowed():
+    assert apply_rules("Proceed", ["Proceed with conditions", "Rework"]) == ("Proceed with conditions", True)
+    assert apply_rules("Rework", ["Proceed", "Proceed with conditions"]) == ("Proceed with conditions", True)
+    assert apply_rules("Rework", ["Proceed with conditions", "Rework"]) == ("Rework", False)
+
+
+# --- full review with a fake model -----------------------------------------
+
+
+class ScriptedClient:
+    """Critics answer by persona; The Referee answers with a given verdict."""
+
+    def __init__(self, severity="Critical", referee_replies=None):
+        self.severity = severity
+        self.referee_replies = list(referee_replies or [])
+
+    def complete(self, model, system, user):
+        if "You are The Referee" in system:
+            return self.referee_replies.pop(0)
+        for pid in PANEL:
+            p = load_persona(pid)
+            if p.name in system:
+                return json.dumps(
+                    {
+                        "severity": self.severity,
+                        "headline": "h",
+                        "findings": [{"category": p.categories[0], "evidence_class": "Potential risk", "text": "t", "quote": None}],
+                        "blocking_question": None,
+                    }
+                )
+        raise AssertionError("unknown caller")
+
+
+def referee_reply(verdict="Proceed with conditions", ids=("SEC-1", "ENG-1")):
+    return json.dumps(
+        {
+            "verdict": verdict,
+            "biggest_tension": "SEC-1 vs UX-1",
+            "top_fixes": ["Fix SEC-1"],
+            "next_move": "Decide on IAM roles.",
+            "unanswered_question": "Who asked for this?",
+            "merged_issues": [{"summary": "Credentials", "finding_ids": list(ids)}],
+        }
+    )
+
+
+def test_full_review_keeps_an_allowed_verdict():
+    run = run_review(ScriptedClient(referee_replies=[referee_reply("Rework")]), "m", ARTIFACT, "Feature specification")
+    assert run.verdict_shown == "Rework" and run.rule_override is False
+    assert run.referee.verdict.merged_issues[0].finding_ids == ["SEC-1", "ENG-1"]
+
+
+def test_full_review_overrides_a_forbidden_verdict():
+    run = run_review(ScriptedClient(referee_replies=[referee_reply("Proceed")]), "m", ARTIFACT, "Feature specification")
+    assert run.verdict_shown == "Proceed with conditions" and run.rule_override is True
+
+
+def test_referee_citing_unknown_ids_is_retried():
+    replies = [referee_reply(ids=("SEC-9", "ENG-1")), referee_reply()]
+    run = run_review(ScriptedClient(referee_replies=replies), "m", ARTIFACT, "Feature specification")
+    assert run.referee.retries == 1 and run.verdict_shown == "Proceed with conditions"
+
+
+def test_referee_failure_leaves_no_verdict_but_keeps_critics():
+    run = run_review(ScriptedClient(referee_replies=["bad", "still bad"]), "m", ARTIFACT, "Feature specification")
+    assert run.referee.status == "error" and run.verdict_shown is None
+    assert all(c.status == "ok" for c in run.critics)
+
+
+def test_lane_rule_names_the_other_reviewers():
+    from arena.critic import build_prompts
+
+    system, _ = build_prompts(load_persona("buyer"), "text", "Feature specification")
+    assert "You review Business & Customer only" in system
+    assert "Security & Compliance" in system and "Engineering" in system

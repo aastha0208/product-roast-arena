@@ -64,3 +64,61 @@ class CriticResult(BaseModel):
     raw_outputs: list[str] = Field(default_factory=list)
     retries: int = 0
     latency_s: float = 0.0
+
+
+# --- The Referee -----------------------------------------------------------
+
+Verdict = Literal["Proceed", "Proceed with conditions", "Rework"]
+VERDICT_ORDER: tuple[Verdict, ...] = ("Proceed", "Proceed with conditions", "Rework")
+
+Evidence = Literal["Just a hunch", "Experienced repeatedly", "Others asked for it", "Someone committed to a pilot"]
+PriorityFit = Literal["Directly supports", "Unsure", "Would delay", "Conflicts"]
+
+
+class Context(BaseModel):
+    """Optional context the user gives about the artifact."""
+
+    evidence: Evidence | None = None
+    priority_fit: PriorityFit | None = None
+
+
+class MergedIssue(BaseModel):
+    """The same issue raised by more than one critic."""
+
+    summary: str = Field(min_length=1)
+    finding_ids: list[str] = Field(min_length=2)
+
+
+class ModelVerdict(BaseModel):
+    """The Referee's reply as the model writes it."""
+
+    verdict: Verdict
+    biggest_tension: str = Field(min_length=1)
+    top_fixes: list[str] = Field(min_length=1, max_length=3)
+    next_move: str = Field(min_length=1)
+    unanswered_question: str = Field(min_length=1)
+    merged_issues: list[MergedIssue] = Field(default_factory=list)
+
+
+class RefereeResult(BaseModel):
+    model: str
+    status: Literal["ok", "error"]
+    verdict: ModelVerdict | None = None
+    error: str | None = None
+    raw_outputs: list[str] = Field(default_factory=list)
+    retries: int = 0
+    latency_s: float = 0.0
+
+
+class ReviewRun(BaseModel):
+    """One full review: four critics, The Referee, and the verdict after the rules."""
+
+    artifact_type: str
+    decision_question: str
+    context: Context
+    critics: list[CriticResult]
+    referee: RefereeResult | None = None
+    allowed_verdicts: list[Verdict]
+    rule_notes: list[str]
+    verdict_shown: Verdict | None = None
+    rule_override: bool = False
