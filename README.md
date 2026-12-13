@@ -12,18 +12,18 @@ Paste an idea, proposal, spec, pricing change or AI workflow. Four critics revie
 
 https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
 
-<sub>The demo replays the findings and verdict from a real deep roast of the sample spec (`docs/experiments/audit-log-export-panel.md`). </sub>
+<sub>The demo replays the findings and verdict from a real deep roast of the sample spec (`docs/v1/experiments/audit-log-export-panel.md`). </sub>
 
 ## Status
 
-V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison. The spec and the prototypes that shaped it are in `docs/`.
+V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
 
 ## Roadmap
 
 | Phase | What it adds | Status |
 | --- | --- | --- |
-| **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history | ✅ Shipped (`v1.0`) |
-| **V1.1** | Second and third opinion: the same roast on GPT and Gemini, one tab per model, with a strip showing where the verdicts agree | Next |
+| **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history ([spec](docs/v1/spec.md)) | ✅ Shipped (`v1.0`) |
+| **V1.1** | Second and third opinion: the same roast on GPT and Gemini, one tab per model, with a strip showing where the verdicts agree ([draft spec](docs/v1.1/spec.md)) | Next |
 | **V1.2** | Side-by-side comparison of opinions, findings matched by critic and category | Planned |
 | **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, re-roast a revised spec, team rubrics, Jira, Confluence and GitHub integration | Ideas |
 
@@ -31,10 +31,16 @@ V1 is built: a Streamlit screen where four critics review the artifact, each wit
 
 | Path | What it is |
 | --- | --- |
-| `docs/spec.md` | V1 spec: problem, scope, behaviour, decision rules, run log, edge cases, acceptance criteria, evaluation plan, technical plan |
-| `docs/prototypes/01-review-screen/` | First prototype: review screen with mode and per-persona model settings |
-| `docs/prototypes/02-second-opinion/` | Explores a "second opinion" flow: the same review on other models, compared |
-| `docs/prototypes/03-v1-with-experiment/` | V1 direction: one simple user view, plus an experiment panel comparing Panel and Single prompt modes |
+| `docs/v1/spec.md` | V1 spec: problem, scope, behaviour, decision rules, run log, edge cases, acceptance criteria, evaluation plan, technical plan |
+| `docs/v1/prototypes/01-review-screen/` | First prototype: review screen with mode and per-persona model settings |
+| `docs/v1/prototypes/02-second-opinion/` | Explores a "second opinion" flow: the same review on other models, compared |
+| `docs/v1/prototypes/03-v1-with-experiment/` | V1 direction: one simple user view, plus an experiment panel comparing Panel and Single prompt modes |
+| `docs/v1/prototypes/04-visual-refresh/` | The shipped look: critic colours and roast lines, verdict banner, scorecard, tabs, live progress |
+| `docs/v1/experiments/` | Real reports from the Panel vs Single prompt experiment |
+| `docs/v1.1/spec.md` | V1.1 spec (draft): second and third opinions on GPT and Gemini, with an agreement strip |
+| `docs/media/` | Demo GIF and video |
+| `app.py`, `arena/` | The Streamlit app and the review engine: critics, The Referee, rules, run log, report |
+| `personas/`, `prompts/` | Each critic's prompt and categories, and The Referee's instructions |
 
 The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). They run inside Claude Design, not as standalone web pages. Findings shown in them are illustrative sample data.
 
@@ -43,6 +49,7 @@ The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). T
 1. **Review screen.** Started with user-facing settings for mode and model per persona.
 2. **Second opinion.** Explored running the same review on several models and grouping findings by agreement.
 3. **V1.** Settled on no settings for users: one default model (Claude Sonnet 5.5), one button. Second opinions move to V1.1, and side-by-side comparison comes later. The data is structured from day one (finding IDs, fixed categories per persona, review sessions) so comparison can be added without rework.
+4. **Visual refresh.** Gave each critic a face (colour, icon, a one-line roast), made the verdict a colour-coded banner with a scorecard, split results into tabs, and added live progress.
 
 ## How to use it on your own computer
 
@@ -157,7 +164,7 @@ python -m pytest                                                              # 
 
 **Question.** Do four independent critics plus a referee (5 calls) find more than one prompt that plays every role (1 call)?
 
-**Setup.** The same spec (`examples/audit_log_export.md`), the same model (Claude Sonnet 5.5), one run in each mode. The spec has five problems planted in it. Full reports: [panel](docs/experiments/audit-log-export-panel.md), [single prompt](docs/experiments/audit-log-export-single.md).
+**Setup.** The same spec (`examples/audit_log_export.md`), the same model (Claude Sonnet 5.5), one run in each mode. The spec has five problems planted in it. Full reports: [panel](docs/v1/experiments/audit-log-export-panel.md), [single prompt](docs/v1/experiments/audit-log-export-single.md).
 
 | Planted problem | Panel | Single prompt |
 | --- | --- | --- |

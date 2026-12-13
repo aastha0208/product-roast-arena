@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Roast results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+body{margin:0;background:#f7f7f9}
+a{color:#d92d20}a:hover{color:#b42318}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #1d2433; background: #f7f7f9; min-height: 100vh">
+<div style="max-width: 1120px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+<div style="width: 52px; height: 52px; border-radius: 14px; background: #d92d20; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(217,45,32,.25)">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 1-3s-3 1-3 6a6 6 0 0 0 12 0c0-6-6-8-6-12z"></path></svg>
+</div>
+<div style="flex: 1 1 300px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">Product Roast Arena</h1>
+<p style="margin: 2px 0 0; font-size: 15px; color: #5b6475">Four AI critics roast your product idea so your customers don't have to.</p>
+</div>
+<span style="font-size: 13px; color: #5b6475; background: #fff; border: 1px solid #e4e7ec; border-radius: 999px; padding: 6px 12px">Reviewed by <b style="color: #1d2433">Claude Sonnet 5.5</b></span>
+</header>
+
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.06); padding: 20px; display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 0 1 260px">
+<label for="type" style="font-size: 13px; font-weight: 600">What are you reviewing?</label>
+<select id="type" style="height: 44px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 14px; background: #fff"><option>Feature specification</option></select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 999 1 320px; min-width: 0">
+<label for="paste" style="font-size: 13px; font-weight: 600">Paste it here</label>
+<input id="paste" value="# Audit log export · Admins can schedule a daily export of audit events to their own S3 bucket…" style="height: 44px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 0 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #5b6475; min-width: 0">
+</div>
+<label style="display: flex; align-items: center; gap: 8px; height: 44px; font-size: 14px; font-weight: 600"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #d92d20"> Deep mode</label>
+<button style="height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: #d92d20; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px">Roast it again</button>
+</section>
+
+<nav style="display: flex; gap: 4px; background: #eceef2; padding: 4px; border-radius: 12px; align-self: flex-start" aria-label="Result views">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<sc-if value="{{t.active}}" hint-placeholder-val="{{ false }}"><button onClick="{{t.pick}}" aria-pressed="true" style="height: 40px; padding: 0 18px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 600; background: #fff; color: #1d2433; box-shadow: 0 1px 3px rgba(16,24,40,.12)">{{t.label}}</button></sc-if>
+<sc-if value="{{t.inactive}}" hint-placeholder-val="{{ true }}"><button onClick="{{t.pick}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 9px; font-size: 14px; font-weight: 600; background: transparent; color: #475467">{{t.label}}</button></sc-if>
+</sc-for>
+</nav>
+
+<sc-if value="{{onVerdict}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<section style="background: #fef3f2; border: 1px solid #fecdca; border-radius: 20px; padding: 28px; display: flex; gap: 28px; flex-wrap: wrap">
+<div style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 600; color: #912018; text-transform: uppercase; letter-spacing: .06em">Ready for engineering?</span>
+<span style="font-size: 52px; font-weight: 800; color: #b42318; letter-spacing: -0.03em; line-height: 1">Rework</span>
+<span style="font-size: 13px; color: #912018">The Referee · quick roast · run r-3</span>
+</div>
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 16px; line-height: 1.5"><b>Biggest tension:</b> the Buyer wants a fast, zero-setup export, but the Gatekeeper won't accept pasted credentials or unfiltered personal data leaving the product.</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 700">Top fixes</span>
+<sc-for list="{{fixes}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45"><span style="flex: 0 0 24px; height: 24px; border-radius: 999px; background: #b42318; color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{f.n}}</span><span>{{f.text}}</span></div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{critics}}" as="c" hint-placeholder-count="4">
+<div style="background: #fff; border: 1px solid #e4e7ec; border-top: 4px solid {{c.color}}; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 700; color: {{c.color}}">{{c.name}}</span>
+<span style="align-self: flex-start; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{c.sevBg}}; color: {{c.sevFg}}">{{c.sev}}</span>
+<span style="font-size: 13px; color: #5b6475">{{c.count}} findings</span>
+</div>
+</sc-for>
+</div>
+
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div><span style="font-size: 13px; font-weight: 700; color: #5b6475">NEXT MOVE</span><p style="margin: 6px 0 0; font-size: 15px; line-height: 1.5">Rewrite the credentials and data sections, then roast again before it goes to engineering.</p></div>
+<div><span style="font-size: 13px; font-weight: 700; color: #5b6475">MUST ANSWER</span><p style="margin: 6px 0 0; font-size: 15px; line-height: 1.5">Which audit fields are customers legally allowed to export?</p></div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{onCritics}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{critics}}" as="c" hint-placeholder-count="4">
+<article style="background: #fff; border: 1px solid #e4e7ec; border-top: 4px solid {{c.color}}; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 44px; height: 44px; border-radius: 999px; background: {{c.tint}}; display: flex; align-items: center; justify-content: center; flex: 0 0 auto">
+<sc-if value="{{c.isBuyer}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></sc-if>
+<sc-if value="{{c.isEng}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"></path></svg></sc-if>
+<sc-if value="{{c.isUser}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></sc-if>
+<sc-if value="{{c.isSec}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b42318" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path></svg></sc-if>
+</div>
+<div style="flex: 1; min-width: 0"><div style="font-size: 17px; font-weight: 700">{{c.name}}</div><div style="font-size: 13px; color: #5b6475">{{c.role}}</div></div>
+<span style="font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: {{c.sevBg}}; color: {{c.sevFg}}">{{c.sev}}</span>
+</div>
+<p style="margin: 0; font-size: 18px; font-weight: 600; font-style: italic; color: {{c.color}}; line-height: 1.35">"{{c.quote}}"</p>
+<sc-for list="{{c.findings}}" as="f" hint-placeholder-count="2">
+<div style="border-top: 1px solid #f0f1f4; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 15px; font-weight: 600; line-height: 1.4"><span style="color: #5b6475; font-weight: 500">{{f.id}}</span> {{f.title}}</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #f2f4f7; color: #344054">{{f.cat}}</span><span style="font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #f2f4f7; color: #344054">{{f.ev}}</span></div>
+</div>
+</sc-for>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{onReport}}" hint-placeholder-val="{{ false }}">
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap"><span style="font-size: 17px; font-weight: 700">roast-report-r-3-single.md</span><button style="height: 44px; padding: 0 18px; border: 1px solid #d0d5dd; border-radius: 10px; background: #fff; font-size: 14px; font-weight: 600">Download report</button></div>
+<pre style="margin: 0; background: #f7f7f9; border-radius: 10px; padding: 16px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: #344054"># Roast report: Audit log export
+Mode: Quick roast · Run: r-3 · Model: Claude Sonnet 5.5
+
+## Verdict: Rework (Ready for engineering?)
+Biggest tension: fast zero-setup export vs. no pasted credentials or unfiltered personal data.
+
+## Top fixes
+1. Replace pasted credentials with a role-based connection.
+2. Let admins choose which fields are exported, with personal data off by default.
+3. Alert the admin when an export fails instead of retrying silently.</pre>
+</section>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'verdict' }; }
+  renderVals() {
+    const tab = this.state.tab;
+    const tabs = [['verdict','Verdict'],['critics','Critics'],['report','Report']].map(([id,label]) => ({
+      label,
+      pick: () => this.setState({ tab: id }),
+      active: tab === id, inactive: tab !== id
+    }));
+    const sev = { Critical: ['#fee4e2','#912018'], Major: ['#fef0c7','#93370d'], Minor: ['#d1e9ff','#194185'] };
+    const mk = (o) => ({ ...o, sevBg: sev[o.sev][0], sevFg: sev[o.sev][1], count: o.findings.length });
+    const critics = [
+      mk({ isBuyer: true, name: 'The Skeptical Buyer', role: 'Business & Customer', color: '#067647', tint: '#ecfdf3', sev: 'Minor',
+        quote: "Nice to have. Show me who's asking for it.",
+        findings: [{ id: 'BUS-1', title: 'No evidence customers asked for S3 export', cat: 'Demand', ev: 'Missing information' },
+                   { id: 'BUS-2', title: 'Unclear which plan tier gets this', cat: 'Value', ev: 'Missing information' }] }),
+      mk({ isEng: true, name: 'The 3 AM Engineer', role: 'Engineering', color: '#1d4ed8', tint: '#eff4ff', sev: 'Major',
+        quote: "Silent retries? I'll find out from an angry customer.",
+        findings: [{ id: 'ENG-1', title: 'Failed exports retry silently with no alert', cat: 'Failure handling', ev: 'Explicit issue' },
+                   { id: 'ENG-2', title: 'No size limit for a full day of events', cat: 'Performance', ev: 'Potential risk' }] }),
+      mk({ isUser: true, name: 'The Impatient User', role: 'UX & End User', color: '#6d28d9', tint: '#f4f0ff', sev: 'Major',
+        quote: "No defaults and no test button? I'm out.",
+        findings: [{ id: 'UX-1', title: 'No way to test the connection before saving', cat: 'Setup', ev: 'Missing information' },
+                   { id: 'UX-2', title: 'Admin never learns an export failed', cat: 'Clarity', ev: 'Potential risk' }] }),
+      mk({ isSec: true, name: 'The Gatekeeper', role: 'Security & Compliance', color: '#b42318', tint: '#fef3f2', sev: 'Critical',
+        quote: 'Pasted credentials? Absolutely not.',
+        findings: [{ id: 'SEC-1', title: 'Credentials pasted into the settings page', cat: 'Access control', ev: 'Explicit issue' },
+                   { id: 'SEC-2', title: 'Emails and IP addresses exported unfiltered', cat: 'Data exposure', ev: 'Explicit issue' }] })
+    ];
+    return {
+      tabs, critics,
+      onVerdict: tab === 'verdict', onCritics: tab === 'critics', onReport: tab === 'report',
+      fixes: [
+        { n: 1, text: 'Replace pasted credentials with a role-based connection.' },
+        { n: 2, text: 'Let admins choose exported fields, with personal data off by default.' },
+        { n: 3, text: 'Alert the admin when an export fails instead of retrying silently.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
