@@ -18,6 +18,15 @@ https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
 
 V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison. The spec and the prototypes that shaped it are in `docs/`.
 
+## Roadmap
+
+| Phase | What it adds | Status |
+| --- | --- | --- |
+| **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history | ✅ Shipped (`v1.0`) |
+| **V1.1** | Second and third opinion: the same roast on GPT and Gemini, one tab per model, with a strip showing where the verdicts agree | Next |
+| **V1.2** | Side-by-side comparison of opinions, findings matched by critic and category | Planned |
+| **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, re-roast a revised spec, team rubrics, Jira, Confluence and GitHub integration | Ideas |
+
 ## What's here
 
 | Path | What it is |
