@@ -8,7 +8,7 @@ Product Roast Arena stress-tests a product artifact from four functional perspec
 
 **Problem.** Critical assumptions and cross-functional objections (procurement, security, operations, end users) surface late: in design review, security review, or after launch. Fixing them then costs rework.
 
-**Positioning.** Product Roast Arena, subtitled "Cross-functional spec review before engineering starts." The name makes it memorable; the subtitle and the evidence discipline carry the credibility.
+**Positioning.** Product Roast Arena, subtitled "Cross-functional review before engineering starts." The name makes it memorable; the subtitle and the evidence discipline carry the credibility.
 
 **Value.** Blind spots, conflicting requirements and likely blockers identified within minutes, each tied to evidence in the artifact or labelled as missing information.
 
