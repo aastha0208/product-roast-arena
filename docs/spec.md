@@ -40,6 +40,7 @@ V1 is a local Streamlit app where the user pastes text and clicks one button, wi
 | Lab settings (builder only): mode toggle, model per slot | Yes |  |  |
 | Second opinion: the same review on another model, one tab per model, verdict strip above the tabs |  | Yes |  |
 | Side-by-side comparison, findings matched by persona and category |  |  | Yes |
+| Custom personas: users add their own reviewer from a template (role, what they care about, what would make them block it), returning the same structure as built-in personas. V1 builds each persona as a config file (prompt plus category list) so this needs no rework. |  |  | Yes |
 | PDF or .md upload |  |  | Yes |
 | Re-roast: compare a revised spec against the last run |  |  | Yes |
 | Custom organizational rubrics |  |  | Yes |
@@ -73,12 +74,27 @@ Users make no settings choices: one default model runs the full panel.
 
 ### Critics
 
-| Critic | Core question | Looks for |
-| --- | --- | --- |
-| Enterprise Buyer | Why would I refuse to pay for this? | Unclear ROI, procurement friction, unpredictable cost, missing admin controls |
-| Security and Compliance | What could expose the organization to unacceptable risk? | Data exposure, missing access control, audit gaps, compliance blockers |
-| On-Call Engineer | What happens when this breaks at 3 AM? | Silent failures, missing rollback, rate limits, unmonitored dependencies |
-| End User | Why would I abandon this after trying it? | Friction, configuration bloat, brittle AI on messy input |
+| Critic | Role | Core question | Looks for | Finding IDs |
+| --- | --- | --- | --- | --- |
+| The Skeptical Buyer | Business & Customer | Will anyone pay, and is it worth building? | Unclear value or ROI, unpredictable cost, procurement friction, weak evidence of demand | BUS-1, BUS-2 |
+| The 3 AM Engineer | Engineering | Can we build it, and what breaks at 3 AM? | Feasibility gaps, silent failures, missing rollback, rate limits, unmonitored dependencies | ENG-1, ENG-2 |
+| The Impatient User | UX & End User | Will people understand it and keep using it? | Friction, setup burden, confusing flows, brittle AI on messy input | UX-1, UX-2 |
+| The Gatekeeper | Security & Compliance | What could expose us to unacceptable risk? | Data exposure, missing access control, audit gaps, compliance blockers | SEC-1, SEC-2 |
+
+The moderator is **The Referee**. On screen each critic shows its character name with its role label, for example **The Gatekeeper** · Security & Compliance.
+
+### Categories
+
+Every finding carries one category from its critic's fixed list, or Other. Categories are part of V1.
+
+| Critic | Categories |
+| --- | --- |
+| The Skeptical Buyer | Value · Cost · Demand · Competition · Adoption |
+| The 3 AM Engineer | Feasibility · Failure handling · Performance · Dependencies · Monitoring |
+| The Impatient User | Setup · Clarity · Workflow fit · Accessibility · Trust in AI |
+| The Gatekeeper | Access control · Data exposure · Audit trail · Compliance · AI safety |
+
+They let findings be matched across models later, show which areas were not flagged, and keep each critic covering its whole area.
 
 In Panel mode the critics run in parallel and independently; none sees another critic's output. A critic whose lens does not apply returns "No material concern" rather than inventing findings.
 
@@ -150,7 +166,7 @@ Every run appends one line to `runs.jsonl`, so any two runs can be compared late
 | artifact\_id, artifact\_type, artifact\_hash | `spec-001`, Feature specification, SHA-256 of the text |
 | context | evidence level, priority fit |
 | mode | panel or single |
-| models | one entry per slot (buyer, security, oncall, user, moderator): the model requested and the model name the response reports |
+| models | one entry per slot (business, engineering, ux, security, moderator): the model requested and the model name the response reports |
 | prompt\_version | `v0.3` |
 | raw\_outputs | each call's raw response |
 | parsed\_output | the validated schema object, or null |
@@ -254,7 +270,7 @@ Local models (Gemma) are deferred until the panel design is proven; structured o
 
 ## Open questions
 
-- [ ] Which categories does each persona tag findings with? Decide before the first labelled run: changing them later breaks comparison across runs.
+- [ ] Are the categories right after the first few runs? Change them before labelling test artifacts: changing them later breaks comparison across runs.
 - [ ] Which models run second opinions? (The V1 default is Claude Sonnet 5.5.)
 - [ ] Should context inputs differ by artifact type (for example, no priority fit for a pricing change)?
 - [ ] Should a critic be skipped for artifact types where its lens rarely applies, or always run and allowed to return No material concern?
