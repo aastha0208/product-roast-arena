@@ -8,7 +8,9 @@ Paste an idea, proposal, spec, pricing change or AI workflow. Four critics revie
 
 ![Product Roast Arena: four critics roast a spec, then The Referee gives the verdict](docs/media/product-roast-arena-demo.gif)
 
-**[Watch the full 40-second demo](docs/media/product-roast-arena-demo.mp4)**: paste a spec, run a deep roast, then read the verdict, the critics and the report.
+**Full demo (40 seconds):** paste a spec, run a deep roast, then read the verdict, the critics and the report.
+
+https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
 
 <sub>The demo replays the findings and verdict from a real deep roast of the sample spec (`docs/experiments/audit-log-export-panel.md`). The critics' one-line roasts were written for the demo, because that run came before the feature.</sub>
 
@@ -174,11 +176,4 @@ python -m pytest                                                              # 
 
 ## Planned stack
 
-Python, Streamlit, Pydantic, and an OpenAI-compatible client through OpenRouter.
-
-## Demo Video
-
-https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
-
-
-
+Python, Streamlit, Pydantic, and an OpenAI-compatible client. Claude is the default model; OpenRouter can be swapped in later for other models.
