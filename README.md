@@ -4,7 +4,13 @@
 
 Four AI critics roast you so your customers don't have to. Then a moderator weighs their views into one verdict.
 
-Paste a product idea, feature spec, pricing change or AI workflow. Four critics review it independently: an Enterprise Buyer, a Security & Compliance reviewer, an On-Call Engineer and an End User. Then a moderator gives a stage-aware verdict (Proceed, Proceed with conditions, or Rework), names the biggest tension between the critics, and suggests the next move.
+Paste an idea, proposal, spec, pricing change or AI workflow. Four critics review it: The Skeptical Buyer (business), The 3 AM Engineer (engineering), The Impatient User (UX) and The Gatekeeper (security and compliance). Then The Referee gives a stage-aware verdict (Proceed, Proceed with conditions, or Rework), names the biggest tension between the critics, and suggests the next move.
+
+![Product Roast Arena: four critics roast a spec, then The Referee gives the verdict](docs/media/product-roast-arena-demo.gif)
+
+**[Watch the full 40-second demo](docs/media/product-roast-arena-demo.mp4)**: paste a spec, run a deep roast, then read the verdict, the critics and the report.
+
+<sub>The demo replays the findings and verdict from a real deep roast of the sample spec (`docs/experiments/audit-log-export-panel.md`). The critics' one-line roasts were written for the demo, because that run came before the feature.</sub>
 
 ## Status
 
