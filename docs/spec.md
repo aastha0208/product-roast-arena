@@ -31,7 +31,7 @@ V1 is a local Streamlit app where the user pastes text and clicks one button, wi
 
 | Capability | V1 | V1.1 | Later |
 | --- | --- | --- | --- |
-| Paste artifact text, choose artifact type, name it | Yes |  |  |
+| Paste artifact text, choose artifact type (or a saved custom type) | Yes |  |  |
 | Context inputs: evidence level, fit with current priority | Yes |  |  |
 | Four critics and a moderator on one default model | Yes |  |  |
 | Severity, evidence classes, finding IDs and categories, stage-aware verdict, next move | Yes |  |  |
@@ -40,6 +40,7 @@ V1 is a local Streamlit app where the user pastes text and clicks one button, wi
 | Lab settings (builder only): mode toggle, model per slot | Yes |  |  |
 | Second opinion: the same review on another model, one tab per model, verdict strip above the tabs |  | Yes |  |
 | Side-by-side comparison, findings matched by persona and category |  |  | Yes |
+| Mixed-model panel: each persona played by a different model. First as an experiment with random assignment per run, logged per persona, to learn which model plays which role best; then, if it beats a single model, a fixed mix offered to users as a third option. |  |  | Yes |
 | Custom personas: users add their own reviewer from a template (role, what they care about, what would make them block it), returning the same structure as built-in personas. V1 builds each persona as a config file (prompt plus category list) so this needs no rework. |  |  | Yes |
 | PDF or .md upload |  |  | Yes |
 | Re-roast: compare a revised spec against the last run |  |  | Yes |
@@ -57,8 +58,8 @@ One run takes an artifact plus context, applies the run settings, and returns a 
 
 | Input | Type | Required | Notes |
 | --- | --- | --- | --- |
-| Artifact type | Product idea, Feature proposal, Feature specification, Pricing change, AI workflow | Yes | Sets the decision being evaluated |
-| Artifact name | Text | Yes | Used in the log and report |
+| Artifact type | Product idea, Feature proposal, Feature specification, Pricing change, AI workflow, or Other (named by the user and saved to the list; decision question "Ready for the next step?") | Yes | Sets the decision being evaluated |
+| Artifact name | Text | No | Not asked: taken from the first heading or line of the text, for the log and report |
 | Artifact text | Markdown or plain text | Yes | Pasted |
 | Evidence level | Just a hunch, Experienced repeatedly, Others asked for it, Someone committed to a pilot | Yes | Feeds critics and decision rules |
 | Fit with current priority | Directly supports, Unsure, Would delay, Conflicts | Yes | Feeds critics and decision rules |
