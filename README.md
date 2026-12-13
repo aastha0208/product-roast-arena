@@ -1,6 +1,6 @@
 # Product Roast Arena
 
-**Cross-functional spec review before engineering starts.**
+**Cross-functional review before engineering starts.**
 
 Four AI critics roast your product idea so your customers don't have to, then a moderator weighs their views into one verdict.
 
