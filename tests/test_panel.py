@@ -61,3 +61,11 @@ def test_critics_run_in_parallel():
     started = time.monotonic()
     run_panel(PerPersonaClient(delay=0.3), "m", ARTIFACT, "Feature specification")
     assert time.monotonic() - started < 0.9  # sequential would take at least 1.2s
+
+
+def test_progress_reports_each_critic_once_and_flags_failures():
+    seen = []
+    results = run_panel(PerPersonaClient(fail_for="user"), "m", ARTIFACT, "Feature specification",
+                        on_progress=lambda who, state: seen.append((who, state)))
+    assert [r.persona_id for r in results] == list(PANEL)  # order kept
+    assert sorted(seen) == sorted([("buyer", "done"), ("engineer", "done"), ("user", "error"), ("gatekeeper", "done")])

@@ -95,3 +95,9 @@ def test_no_material_concern_with_findings_is_rejected():
 def test_code_fenced_json_is_accepted():
     result = run(FakeClient(["```json\n" + reply() + "\n```"]))
     assert result.status == "ok" and result.retries == 0
+
+
+def test_roast_line_is_kept_and_optional():
+    with_line = run(FakeClient([reply(roast_line="  Pasted credentials? Absolutely not. ")]))
+    assert with_line.review.roast_line == "Pasted credentials? Absolutely not."
+    assert run(FakeClient([reply()])).review.roast_line is None

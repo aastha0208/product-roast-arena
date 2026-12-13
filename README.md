@@ -8,7 +8,7 @@ Paste a product idea, feature spec, pricing change or AI workflow. Four critics 
 
 ## Status
 
-V1 is built: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison. The spec and the prototypes that shaped it are in `docs/`.
+V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison. The spec and the prototypes that shaped it are in `docs/`.
 
 ## What's here
 

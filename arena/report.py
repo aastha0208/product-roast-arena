@@ -36,7 +36,10 @@ def to_markdown(run: ReviewRun, artifact_name: str, model: str, run_id: str | No
             lines += [f"### {c.persona_id}: did not answer", "", ""]
             continue
         r = c.review
-        lines += [f"### {r.persona_name} · {r.role} · {r.severity}", "", r.headline, ""]
+        lines += [f"### {r.persona_name} · {r.role} · {r.severity}", ""]
+        if r.roast_line:
+            lines += [f"> *{r.roast_line}*", ""]
+        lines += [r.headline, ""]
         for f in r.findings:
             lines.append(f"- **{f.id}** · {f.category} · {f.evidence_class}: {f.text}")
             if f.quote and not f.quote_not_found:

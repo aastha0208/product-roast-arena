@@ -35,7 +35,7 @@ def build_prompts(personas: list[Persona], artifact_text: str, artifact_type: st
         '"Potential risk"; quote is null unless Explicit issue.\n\n'
         "Then act as The Referee, using these instructions:\n" + REFEREE_PROMPT
         + "\n\nReply with ONE JSON object and nothing else:\n"
-        '{"critics": {"<reviewer id>": {"severity": ..., "headline": ..., "findings": [{"category": ..., '
+        '{"critics": {"<reviewer id>": {"severity": ..., "headline": ..., "roast_line": "gut reaction in the voice of that reviewer, under 12 words", "findings": [{"category": ..., '
         '"evidence_class": ..., "text": ..., "quote": ...}], "blocking_question": ...}, ...one per reviewer...}, '
         '"referee": {"verdict": ..., "biggest_tension": ..., "top_fixes": [...], "next_move": ..., '
         '"unanswered_question": ..., "merged_issues": [...]}}'

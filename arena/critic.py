@@ -17,6 +17,7 @@ Reply with one JSON object and nothing else, in this shape:
 {
   "severity": "Critical" | "Major" | "Minor" | "No material concern",
   "headline": "one sharp sentence on the core issue",
+  "roast_line": "your gut reaction in your own voice, under 12 words, e.g. \"Pasted credentials? Absolutely not.\"",
   "findings": [
     {
       "category": one of the categories listed below,
@@ -108,6 +109,7 @@ def check_review(review: ModelReview, persona: Persona, artifact_text: str) -> C
         headline=review.headline,
         findings=findings,
         blocking_question=review.blocking_question,
+        roast_line=(review.roast_line or "").strip()[:120] or None,
     )
 
 

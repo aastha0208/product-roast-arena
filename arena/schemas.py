@@ -26,6 +26,7 @@ class ModelReview(BaseModel):
 
     severity: Severity
     headline: str = Field(min_length=1)
+    roast_line: str | None = None
     findings: list[ModelFinding] = Field(default_factory=list, max_length=3)
     blocking_question: str | None = None
 
@@ -50,6 +51,7 @@ class CriticReview(BaseModel):
     severity: Severity
     headline: str
     findings: list[Finding]
+    roast_line: str | None = None
     blocking_question: str | None = None
 
 
