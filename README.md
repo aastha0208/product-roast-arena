@@ -8,7 +8,7 @@ Paste a product idea, feature spec, pricing change or AI workflow. Four critics 
 
 ## Status
 
-Building V1. Steps 1–3 of 6 are done: four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. The spec and the prototypes that shaped it are in `docs/`.
+Building V1. Steps 1–4 of 6 are done: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. The spec and the prototypes that shaped it are in `docs/`.
 
 ## What's here
 
@@ -32,6 +32,7 @@ The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). T
 ```bash
 pip install -r requirements.txt
 cp .env.example .env          # then put your Anthropic API key in .env
+python -m streamlit run app.py                                                # the app in your browser
 python -m arena.cli --file examples/audit_log_export.md                       # all four critics
 python -m arena.cli --file examples/audit_log_export.md --persona gatekeeper  # one critic
 python -m arena.cli --file examples/audit_log_export.md --type "Product idea" --evidence "Just a hunch"
