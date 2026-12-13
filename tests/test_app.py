@@ -54,3 +54,35 @@ def test_screen_shows_results_after_a_run(monkeypatch, tmp_path):
     page = " ".join(m.value for m in at.markdown)
     assert "Rework" in page and "The Gatekeeper" in page
     assert (tmp_path / "runs.jsonl").exists()
+
+
+def test_name_comes_from_the_first_heading_or_line():
+    from arena.artifacts import derive_name
+
+    assert derive_name("# Scheduled audit-log export\nBody", "Feature specification") == "Scheduled audit-log export"
+    assert derive_name("\n\nUsage-based pricing for teams\nMore", "Pricing change") == "Usage-based pricing for teams"
+    assert derive_name("   ", "Product idea") == "Product idea"
+
+
+def test_custom_types_are_saved_once_and_get_a_neutral_question(tmp_path):
+    from arena.artifacts import load_custom_types, save_custom_type
+    from arena.stages import stage_question
+
+    f = tmp_path / "custom_types.json"
+    assert save_custom_type("  Vendor   evaluation ", f) == "Vendor evaluation"
+    assert save_custom_type("vendor evaluation", f) is None
+    assert save_custom_type("Feature specification", f) is None
+    assert load_custom_types(f) == ["Vendor evaluation"]
+    assert stage_question("Vendor evaluation") == "Ready for the next step?"
+
+
+def test_screen_other_type_can_be_saved_and_used(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    at.selectbox(key="artifact_type").select("Other…").run()
+    at.text_input(key="new_type").input("Vendor evaluation").run()
+    at.button[0].click().run()  # Save
+    assert not at.exception
+    assert at.selectbox(key="artifact_type").value == "Vendor evaluation"
+    assert "Vendor evaluation" in at.selectbox(key="artifact_type").options

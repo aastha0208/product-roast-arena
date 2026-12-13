@@ -3,3 +3,4 @@ runs.jsonl
 __pycache__/
 .pytest_cache/
 .venv/
+custom_types.json

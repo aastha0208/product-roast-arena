@@ -10,6 +10,7 @@ import typing
 import streamlit as st
 from dotenv import load_dotenv
 
+from arena.artifacts import derive_name, load_custom_types, save_custom_type
 from arena.llm import client_from_env, model_from_env
 from arena.report import to_markdown
 from arena.review import run_review
@@ -23,14 +24,28 @@ st.set_page_config(page_title="Product Roast Arena", layout="centered")
 SEVERITY_COLOR = {"Critical": "red", "Major": "orange", "Minor": "gray", "No material concern": "green"}
 VERDICT_COLOR = {"Proceed": "green", "Proceed with conditions": "orange", "Rework": "red"}
 NOT_SET = "Not set"
+OTHER = "Other…"
 
 st.title("Product Roast Arena")
 st.caption("Cross-functional review before engineering starts.")
 
 # --- Input -------------------------------------------------------------------
-col_type, col_name = st.columns(2)
-artifact_type = col_type.selectbox("What are you reviewing?", ARTIFACT_TYPES, index=2)
-artifact_name = col_name.text_input("Name", placeholder="e.g. Scheduled audit-log export")
+def save_new_type():
+    saved = save_custom_type(st.session_state.get("new_type", ""))
+    if saved:
+        st.session_state["artifact_type"] = saved
+        st.session_state["new_type"] = ""
+
+
+type_options = [*ARTIFACT_TYPES, *load_custom_types(), OTHER]
+if "artifact_type" not in st.session_state:
+    st.session_state["artifact_type"] = "Feature specification"
+choice = st.selectbox("What are you reviewing?", type_options, key="artifact_type")
+artifact_type = choice
+if choice == OTHER:
+    c_new, c_save = st.columns([3, 1], vertical_alignment="bottom")
+    artifact_type = c_new.text_input("Your own type", key="new_type", placeholder="e.g. Vendor evaluation").strip()
+    c_save.button("Save", on_click=save_new_type, disabled=not artifact_type, help="Add it to the list for next time")
 artifact_text = st.text_area("Paste it here", height=220, placeholder="Paste your idea, spec, pricing change or AI workflow.")
 
 with st.expander("Optional context"):
@@ -42,7 +57,7 @@ has_key = bool(os.environ.get("LLM_API_KEY"))
 if not has_key:
     st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
 too_short = len(artifact_text.split()) < 20
-run_clicked = st.button("Roast it", type="primary", disabled=not has_key or too_short)
+run_clicked = st.button("Roast it", type="primary", disabled=not has_key or too_short or not artifact_type)
 if too_short and artifact_text:
     st.caption("Paste at least a few sentences so the critics have something to review.")
 
@@ -57,7 +72,7 @@ if run_clicked:
         started = time.monotonic()
         run = run_review(client_from_env(), model, artifact_text, artifact_type, context)
         seconds = time.monotonic() - started
-    name = artifact_name.strip() or "Untitled"
+    name = derive_name(artifact_text, fallback=artifact_type)
     record = append_run(run, name, artifact_text, model, seconds=seconds)
     st.session_state["result"] = (run, name, model, seconds, record["run_id"])
 

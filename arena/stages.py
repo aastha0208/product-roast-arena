@@ -9,9 +9,9 @@ STAGE_QUESTIONS = {
 }
 
 ARTIFACT_TYPES = tuple(STAGE_QUESTIONS)
+DEFAULT_QUESTION = "Ready for the next step?"
 
 
 def stage_question(artifact_type: str) -> str:
-    if artifact_type not in STAGE_QUESTIONS:
-        raise ValueError(f"Unknown artifact type '{artifact_type}'. Use one of: {', '.join(ARTIFACT_TYPES)}")
-    return STAGE_QUESTIONS[artifact_type]
+    """Built-in types have their own question; custom types get a neutral default."""
+    return STAGE_QUESTIONS.get(artifact_type, DEFAULT_QUESTION)
