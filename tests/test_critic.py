@@ -43,7 +43,7 @@ def reply(**overrides):
 
 
 def run(client):
-    return run_critic(client, "test-model", GATEKEEPER, ARTIFACT, "Feature specification")
+    return run_critic(client, "test-model", GATEKEEPER, ARTIFACT, "Specification")
 
 
 def test_valid_reply_gets_ids_and_keeps_verified_quote():

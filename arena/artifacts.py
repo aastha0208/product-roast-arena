@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from .stages import ARTIFACT_TYPES
+from .stages import ARTIFACT_TYPES, LEGACY_TYPES
 
 CUSTOM_TYPES_FILE = Path("custom_types.json")
 
@@ -30,7 +30,7 @@ def load_custom_types(path: Path = CUSTOM_TYPES_FILE) -> list[str]:
 def save_custom_type(name: str, path: Path = CUSTOM_TYPES_FILE) -> str | None:
     """Save a new type. Returns the cleaned name, or None if it is empty or already exists."""
     name = " ".join(name.split())[:40]
-    existing = [t.lower() for t in (*ARTIFACT_TYPES, *load_custom_types(path))]
+    existing = [t.lower() for t in (*ARTIFACT_TYPES, *LEGACY_TYPES, *load_custom_types(path))]
     if not name or name.lower() in existing:
         return None
     path.write_text(json.dumps([*load_custom_types(path), name], indent=2), encoding="utf-8")

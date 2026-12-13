@@ -59,7 +59,7 @@ One run takes an artifact plus context, applies the run settings, and returns a 
 
 | Input | Type | Required | Notes |
 | --- | --- | --- | --- |
-| Artifact type | Product idea, Feature proposal, Feature specification, Pricing change, AI workflow, or Other (named by the user and saved to the list; decision question "Ready for the next step?") | Yes | Sets the decision being evaluated |
+| Artifact type | Idea (product or feature), Proposal, Specification, Pricing change, AI workflow, or Other (named by the user and saved to the list; decision question "Ready for the next step?") | Yes | Sets the decision being evaluated |
 | Artifact name | Text | No | Not asked: taken from the first heading or line of the text, for the log and report |
 | Artifact text | Markdown or plain text | Yes | Pasted |
 | Evidence level | Just a hunch, Experienced repeatedly, Others asked for it, Someone committed to a pilot | Yes | Feeds critics and decision rules |
@@ -142,9 +142,9 @@ An undocumented safeguard is Missing information, never an Explicit issue.
 
 | Artifact type | Decision being evaluated |
 | --- | --- |
-| Product idea | Ready for discovery? |
-| Feature proposal | Ready for prioritization? |
-| Feature specification | Ready for engineering? |
+| Idea | Ready for discovery? |
+| Proposal | Ready for prioritization? |
+| Specification | Ready for engineering? |
 | Pricing change | Ready for rollout? |
 | AI workflow | Ready for controlled deployment? |
 
@@ -153,7 +153,7 @@ Verdicts: **Proceed**, **Proceed with conditions**, **Rework**.
 ### Gating rules
 
 1. Any Critical finding: Proceed is not allowed.
-2. Evidence level "Just a hunch" on a Product idea: Proceed is not allowed; the next move must be a validation step.
+2. Evidence level "Just a hunch" on an Idea: Proceed is not allowed; the next move must be a validation step.
 3. Fit "Conflicts with current priority": Proceed is not allowed.
 4. All four critics at Minor or No material concern: Rework is not allowed.
 5. If the moderator returns a verdict the rules forbid, the app shows the nearest allowed verdict and flags the override in the log.
@@ -165,7 +165,7 @@ Every run appends one line to `runs.jsonl`, so any two runs can be compared late
 | Field | Example |
 | --- | --- |
 | session\_id, run\_id, timestamp | `s-0003`, `r-0007`, ISO 8601 |
-| artifact\_id, artifact\_type, artifact\_hash | `spec-001`, Feature specification, SHA-256 of the text |
+| artifact\_id, artifact\_type, artifact\_hash | `spec-001`, Specification, SHA-256 of the text |
 | context | evidence level, priority fit |
 | mode | panel or single |
 | models | one entry per slot (business, engineering, ux, security, moderator): the model requested and the model name the response reports |

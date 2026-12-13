@@ -17,7 +17,7 @@ from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import append_run, runs_for
 from arena.schemas import Context, Evidence, PriorityFit, ReviewRun
-from arena.stages import ARTIFACT_TYPES, stage_question
+from arena.stages import ARTIFACT_TYPES, TYPE_HELP, stage_question
 from arena.panel import PANEL
 from arena.personas import load_persona
 from arena.ui_style import (
@@ -66,11 +66,11 @@ def save_new_type() -> None:
 
 
 if "artifact_type" not in st.session_state:
-    st.session_state["artifact_type"] = "Feature specification"
+    st.session_state["artifact_type"] = "Specification"
 
 with st.container(key="input"):
     with st.container(key="artifact_type_box"):
-        choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type")
+        choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type", help=TYPE_HELP)
     artifact_type = choice
     if choice == OTHER:
         c_new, c_save = st.columns([3, 1], vertical_alignment="bottom")

@@ -36,7 +36,7 @@ python -m streamlit run app.py                                                # 
 python -m arena.cli --file examples/audit_log_export.md                       # quick roast
 python -m arena.cli --file examples/audit_log_export.md --deep                # deep roast
 python -m arena.cli --file examples/audit_log_export.md --deep --persona gatekeeper  # one critic
-python -m arena.cli --file examples/audit_log_export.md --type "Product idea" --evidence "Just a hunch"
+python -m arena.cli --file examples/audit_log_export.md --type Idea --evidence "Just a hunch"
 python -m pytest              # tests use a fake model, no API key needed
 ```
 

@@ -75,7 +75,7 @@ def print_readable(run: ReviewRun, seconds: float) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run a Product Roast Arena review.")
     parser.add_argument("--file", required=True, type=Path)
-    parser.add_argument("--type", default="Feature specification", help="one of: " + ", ".join(ARTIFACT_TYPES) + ", or your own")
+    parser.add_argument("--type", default="Specification", help="one of: " + ", ".join(ARTIFACT_TYPES) + ", or your own")
     parser.add_argument("--evidence", choices=typing.get_args(Evidence))
     parser.add_argument("--fit", choices=typing.get_args(PriorityFit), help="fit with current priority")
     parser.add_argument("--persona", default="all", help="'all' or one of: " + ", ".join(PANEL))

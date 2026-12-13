@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def sample_run(verdict="Rework"):
-    return run_review(ScriptedClient(referee_replies=[referee_reply(verdict)]), "m", ARTIFACT, "Feature specification")
+    return run_review(ScriptedClient(referee_replies=[referee_reply(verdict)]), "m", ARTIFACT, "Specification")
 
 
 def test_run_log_appends_and_groups_by_session(tmp_path):
@@ -61,9 +61,9 @@ def test_screen_shows_results_after_a_run(monkeypatch, tmp_path):
 def test_name_comes_from_the_first_heading_or_line():
     from arena.artifacts import derive_name
 
-    assert derive_name("# Scheduled audit-log export\nBody", "Feature specification") == "Scheduled audit-log export"
+    assert derive_name("# Scheduled audit-log export\nBody", "Specification") == "Scheduled audit-log export"
     assert derive_name("\n\nUsage-based pricing for teams\nMore", "Pricing change") == "Usage-based pricing for teams"
-    assert derive_name("   ", "Product idea") == "Product idea"
+    assert derive_name("   ", "Idea") == "Idea"
 
 
 def test_custom_types_are_saved_once_and_get_a_neutral_question(tmp_path):
@@ -73,7 +73,7 @@ def test_custom_types_are_saved_once_and_get_a_neutral_question(tmp_path):
     f = tmp_path / "custom_types.json"
     assert save_custom_type("  Vendor   evaluation ", f) == "Vendor evaluation"
     assert save_custom_type("vendor evaluation", f) is None
-    assert save_custom_type("Feature specification", f) is None
+    assert save_custom_type("Specification", f) is None
     assert load_custom_types(f) == ["Vendor evaluation"]
     assert stage_question("Vendor evaluation") == "Ready for the next step?"
 

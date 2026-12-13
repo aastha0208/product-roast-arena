@@ -45,27 +45,27 @@ def test_all_personas_load_with_five_categories_and_unique_prefixes():
 
 
 def test_results_come_back_in_panel_order_with_their_own_prefixes():
-    results = run_panel(PerPersonaClient(), "m", ARTIFACT, "Feature specification")
+    results = run_panel(PerPersonaClient(), "m", ARTIFACT, "Specification")
     assert [r.persona_id for r in results] == list(PANEL)
     prefixes = [r.review.findings[0].id.split("-")[0] for r in results]
     assert prefixes == ["BUS", "ENG", "UX", "SEC"]
 
 
 def test_one_failing_critic_does_not_stop_the_others():
-    results = run_panel(PerPersonaClient(fail_for="engineer"), "m", ARTIFACT, "Feature specification")
+    results = run_panel(PerPersonaClient(fail_for="engineer"), "m", ARTIFACT, "Specification")
     status = {r.persona_id: r.status for r in results}
     assert status == {"buyer": "ok", "engineer": "error", "user": "ok", "gatekeeper": "ok"}
 
 
 def test_critics_run_in_parallel():
     started = time.monotonic()
-    run_panel(PerPersonaClient(delay=0.3), "m", ARTIFACT, "Feature specification")
+    run_panel(PerPersonaClient(delay=0.3), "m", ARTIFACT, "Specification")
     assert time.monotonic() - started < 0.9  # sequential would take at least 1.2s
 
 
 def test_progress_reports_each_critic_once_and_flags_failures():
     seen = []
-    results = run_panel(PerPersonaClient(fail_for="user"), "m", ARTIFACT, "Feature specification",
+    results = run_panel(PerPersonaClient(fail_for="user"), "m", ARTIFACT, "Specification",
                         on_progress=lambda who, state: seen.append((who, state)))
     assert [r.persona_id for r in results] == list(PANEL)  # order kept
     assert sorted(seen) == sorted([("buyer", "done"), ("engineer", "done"), ("user", "error"), ("gatekeeper", "done")])

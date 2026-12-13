@@ -48,7 +48,7 @@ class OneCallClient:
 
 def test_single_mode_makes_one_call_and_returns_the_same_structure():
     client = OneCallClient([single_reply()])
-    run = run_review(client, "m", ARTIFACT, "Feature specification", mode="single")
+    run = run_review(client, "m", ARTIFACT, "Specification", mode="single")
     assert client.calls == 1 and run.mode == "single"
     assert [c.persona_id for c in run.critics] == list(PANEL)
     assert [c.review.findings[0].id for c in run.critics] == ["BUS-1", "ENG-1", "UX-1", "SEC-1"]
@@ -57,27 +57,27 @@ def test_single_mode_makes_one_call_and_returns_the_same_structure():
 
 def test_single_mode_missing_reviewer_is_retried():
     client = OneCallClient([single_reply(drop="user"), single_reply()])
-    run = run_review(client, "m", ARTIFACT, "Feature specification", mode="single")
+    run = run_review(client, "m", ARTIFACT, "Specification", mode="single")
     assert client.calls == 2 and run.referee.retries == 1 and run.verdict_shown == "Rework"
 
 
 def test_single_mode_failure_marks_everything_as_error():
-    run = run_review(OneCallClient(["bad", "bad"]), "m", ARTIFACT, "Feature specification", mode="single")
+    run = run_review(OneCallClient(["bad", "bad"]), "m", ARTIFACT, "Specification", mode="single")
     assert all(c.status == "error" for c in run.critics)
     assert run.referee.status == "error" and run.verdict_shown is None
 
 
 def test_single_mode_rules_still_apply():
-    run = run_review(OneCallClient([single_reply("Rework")]), "m", ARTIFACT, "Feature specification", mode="single")
+    run = run_review(OneCallClient([single_reply("Rework")]), "m", ARTIFACT, "Specification", mode="single")
     assert "Rework" in run.allowed_verdicts  # all Major: every verdict allowed
     minor = single_reply("Rework").replace('"Major"', '"Minor"')
-    run = run_review(OneCallClient([minor]), "m", ARTIFACT, "Feature specification", mode="single")
+    run = run_review(OneCallClient([minor]), "m", ARTIFACT, "Specification", mode="single")
     assert run.verdict_shown == "Proceed with conditions" and run.rule_override
 
 
 def test_runs_for_finds_both_modes_on_the_same_text(tmp_path):
     log = tmp_path / "runs.jsonl"
-    single = run_review(OneCallClient([single_reply()]), "m", ARTIFACT, "Feature specification", mode="single")
+    single = run_review(OneCallClient([single_reply()]), "m", ARTIFACT, "Specification", mode="single")
     append_run(single, "Audit export", ARTIFACT, "m", path=log)
     append_run(single, "Other", "different text entirely", "m", path=log)
     found = runs_for(ARTIFACT, path=log)

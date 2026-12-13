@@ -23,32 +23,32 @@ def critic(severity, status="ok"):
 
 
 def test_critical_blocks_proceed():
-    allowed, notes = allowed_verdicts([critic("Critical"), critic("Minor")], "Feature specification", Context())
+    allowed, notes = allowed_verdicts([critic("Critical"), critic("Minor")], "Specification", Context())
     assert "Proceed" not in allowed and notes
 
 
 def test_all_minor_blocks_rework():
-    allowed, _ = allowed_verdicts([critic("Minor"), critic("No material concern")], "Feature specification", Context())
+    allowed, _ = allowed_verdicts([critic("Minor"), critic("No material concern")], "Specification", Context())
     assert allowed == ["Proceed", "Proceed with conditions"]
 
 
 def test_missing_critic_blocks_proceed():
-    allowed, _ = allowed_verdicts([critic("Minor"), critic(None, status="error")], "Feature specification", Context())
+    allowed, _ = allowed_verdicts([critic("Minor"), critic(None, status="error")], "Specification", Context())
     assert "Proceed" not in allowed
 
 
 def test_hunch_on_product_idea_blocks_proceed():
-    allowed, _ = allowed_verdicts([critic("Minor")], "Product idea", Context(evidence="Just a hunch"))
+    allowed, _ = allowed_verdicts([critic("Minor")], "Idea", Context(evidence="Just a hunch"))
     assert "Proceed" not in allowed
 
 
 def test_hunch_on_a_spec_does_not_apply():
-    allowed, _ = allowed_verdicts([critic("Minor")], "Feature specification", Context(evidence="Just a hunch"))
+    allowed, _ = allowed_verdicts([critic("Minor")], "Specification", Context(evidence="Just a hunch"))
     assert "Proceed" in allowed
 
 
 def test_conflict_with_priority_blocks_proceed():
-    allowed, _ = allowed_verdicts([critic("Major")], "Feature proposal", Context(priority_fit="Conflicts"))
+    allowed, _ = allowed_verdicts([critic("Major")], "Proposal", Context(priority_fit="Conflicts"))
     assert "Proceed" not in allowed
 
 
@@ -99,24 +99,24 @@ def referee_reply(verdict="Proceed with conditions", ids=("SEC-1", "ENG-1")):
 
 
 def test_full_review_keeps_an_allowed_verdict():
-    run = run_review(ScriptedClient(referee_replies=[referee_reply("Rework")]), "m", ARTIFACT, "Feature specification")
+    run = run_review(ScriptedClient(referee_replies=[referee_reply("Rework")]), "m", ARTIFACT, "Specification")
     assert run.verdict_shown == "Rework" and run.rule_override is False
     assert run.referee.verdict.merged_issues[0].finding_ids == ["SEC-1", "ENG-1"]
 
 
 def test_full_review_overrides_a_forbidden_verdict():
-    run = run_review(ScriptedClient(referee_replies=[referee_reply("Proceed")]), "m", ARTIFACT, "Feature specification")
+    run = run_review(ScriptedClient(referee_replies=[referee_reply("Proceed")]), "m", ARTIFACT, "Specification")
     assert run.verdict_shown == "Proceed with conditions" and run.rule_override is True
 
 
 def test_referee_citing_unknown_ids_is_retried():
     replies = [referee_reply(ids=("SEC-9", "ENG-1")), referee_reply()]
-    run = run_review(ScriptedClient(referee_replies=replies), "m", ARTIFACT, "Feature specification")
+    run = run_review(ScriptedClient(referee_replies=replies), "m", ARTIFACT, "Specification")
     assert run.referee.retries == 1 and run.verdict_shown == "Proceed with conditions"
 
 
 def test_referee_failure_leaves_no_verdict_but_keeps_critics():
-    run = run_review(ScriptedClient(referee_replies=["bad", "still bad"]), "m", ARTIFACT, "Feature specification")
+    run = run_review(ScriptedClient(referee_replies=["bad", "still bad"]), "m", ARTIFACT, "Specification")
     assert run.referee.status == "error" and run.verdict_shown is None
     assert all(c.status == "ok" for c in run.critics)
 
@@ -124,7 +124,7 @@ def test_referee_failure_leaves_no_verdict_but_keeps_critics():
 def test_lane_rule_names_the_other_reviewers():
     from arena.critic import build_prompts
 
-    system, _ = build_prompts(load_persona("buyer"), "text", "Feature specification")
+    system, _ = build_prompts(load_persona("buyer"), "text", "Specification")
     assert "You review Business & Customer only" in system
     assert "Security & Compliance" in system and "Engineering" in system
 
@@ -138,3 +138,17 @@ def test_merging_findings_from_one_critic_is_rejected():
     with pytest.raises(ValueError, match="two different critics"):
         parse_verdict(referee_reply(ids=("SEC-1", "SEC-2")), known)
     assert parse_verdict(referee_reply(ids=("SEC-2", "ENG-1")), known).merged_issues[0].finding_ids == ["SEC-2", "ENG-1"]
+
+
+def test_old_type_names_still_work():
+    from arena.stages import stage_question
+
+    assert stage_question("Feature specification") == stage_question("Specification") == "Ready for engineering?"
+    allowed, _ = allowed_verdicts([critic("Minor")], "Product idea", Context(evidence="Just a hunch"))
+    assert "Proceed" not in allowed
+
+
+def test_old_type_names_are_not_saved_as_custom(tmp_path):
+    from arena.artifacts import save_custom_type
+
+    assert save_custom_type("Product idea", tmp_path / "t.json") is None

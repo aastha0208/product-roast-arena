@@ -1,6 +1,7 @@
 """Verdict rules in plain code. The Referee chooses; these rules decide what it may choose."""
 
 from .schemas import VERDICT_ORDER, Context, CriticResult, Verdict
+from .stages import normalise_type
 
 
 def allowed_verdicts(critics: list[CriticResult], artifact_type: str, context: Context) -> tuple[list[Verdict], list[str]]:
@@ -16,7 +17,7 @@ def allowed_verdicts(critics: list[CriticResult], artifact_type: str, context: C
     if len(ok) < len(critics):
         blocked.add("Proceed")
         notes.append("At least one critic did not answer, so Proceed is not allowed.")
-    if artifact_type == "Product idea" and context.evidence == "Just a hunch":
+    if normalise_type(artifact_type) == "Idea" and context.evidence == "Just a hunch":
         blocked.add("Proceed")
         notes.append("The idea rests on a hunch, so Proceed is not allowed until it is validated.")
     if context.priority_fit == "Conflicts":
