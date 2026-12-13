@@ -67,11 +67,11 @@ One run takes an artifact plus context, applies the run settings, and returns a 
 
 ### Run settings
 
-Users make no settings choices: one default model runs the full panel.
+Users make one optional choice, Deep mode. Off (the default) is a quick roast: one call plays all four critics and The Referee. On is a deep roast: each critic reviews independently, then The Referee decides.
 
 1. **User view:** artifact type, name, text, context inputs and one Run button.
 2. **Second opinion (V1.1):** one button runs the same review on another model. Each model's review opens in its own tab, with a one-line verdict strip above the tabs.
-3. **Lab settings (builder only, hidden from users):** mode (Panel or Single prompt) and a model per slot (four critics and the moderator), used to run the evaluation plan.
+3. **Lab settings (builder only, hidden from users):** a model per slot (four critics and the moderator), used to run the evaluation plan.
 4. The model is always a setting, never hard-coded, and every model runs the same prompts.
 
 ### Critics
@@ -203,7 +203,7 @@ The app never hides a failure: it shows which slot failed and logs the run anywa
 V1 is done when every box below is ticked on a local run.
 
 - [ ] A pasted artifact with type, name and both context inputs produces a verdict, four critic cards and a next move in Panel mode.
-- [ ] Users see no model or mode choice; in Lab settings, Single prompt mode produces the same schema from one call.
+- [ ] Users see no model choice; with Deep mode off, one call produces the same schema as the panel.
 - [ ] In Lab settings a model can be set per slot, and the log records both the requested and the reported model for each slot.
 - [ ] Every Explicit issue carries a quote that appears verbatim in the artifact, or is downgraded as specified.
 - [ ] A critic can return No material concern, and a strong artifact can receive Proceed.

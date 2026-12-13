@@ -26,10 +26,10 @@ h1 { font-weight: 700; letter-spacing: -0.01em; }
 .pra-must { font-size: 13px; background: #f6f7f9; border-radius: 8px; padding: 8px 10px; margin-top: 12px; line-height: 1.4; }
 .pra-pill { border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 
-/* Experiment panel */
-.st-key-experiment { background: #f4f1fb; border: 1px solid #d9d0ee; border-radius: 12px; padding: 20px 22px; }
-.pra-exp-title { font-size: 17px; font-weight: 700; color: #3f2d73; }
-.pra-exp-note { font-size: 13px; color: #5b4a8a; }
+/* Runs on this text */
+.st-key-runs { background: #f6f7f9; border: 1px solid #e3e5ea; border-radius: 12px; padding: 18px 20px; }
+.pra-runs-title { font-size: 16px; font-weight: 700; }
+.pra-runs-note { font-size: 13px; color: #5c5f6a; margin-bottom: 6px; }
 </style>
 """
 

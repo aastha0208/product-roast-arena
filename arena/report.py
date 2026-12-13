@@ -3,7 +3,7 @@
 from .schemas import ReviewRun
 
 
-MODE_LABEL = {"panel": "Panel (four critics, then The Referee: 5 calls)", "single": "Single prompt (1 call)"}
+MODE_LABEL = {"panel": "Deep roast (four critics reviewed independently, then The Referee: 5 calls)", "single": "Quick roast (one call plays all four critics and The Referee)"}
 
 
 def to_markdown(run: ReviewRun, artifact_name: str, model: str, run_id: str | None = None) -> str:

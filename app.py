@@ -26,8 +26,11 @@ st.markdown(CSS, unsafe_allow_html=True)
 
 NOT_SET = "Not set"
 OTHER = "Other…"
-MODES = {"Panel (5 calls)": "panel", "Single prompt (1 call)": "single"}
-SHOW_EXPERIMENT = True  # set False to hide the experiment panel from users
+DEEP_HELP = (
+    "Off: a quick roast. One call plays all four critics and The Referee (about 10 seconds).\n\n"
+    "On: a deep roast. Each critic reviews independently, then The Referee decides (about 20 seconds). "
+    "Each lens stays sharper, especially the business one."
+)
 
 
 def html(markup: str) -> None:
@@ -62,24 +65,25 @@ with st.expander("Optional context"):
     evidence = c1.selectbox("Why do you think this is needed?", [NOT_SET, *typing.get_args(Evidence)])
     fit = c2.selectbox("Fit with your current priority", [NOT_SET, *typing.get_args(PriorityFit)])
 
-mode = MODES[st.session_state.get("mode_label") or "Panel (5 calls)"] if SHOW_EXPERIMENT else "panel"
 has_key = bool(os.environ.get("LLM_API_KEY"))
 if not has_key:
     st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
 too_short = len(artifact_text.split()) < 20
-c_run, c_hint = st.columns([1, 3], vertical_alignment="center")
+c_run, c_deep, c_hint = st.columns([1, 1.3, 3], vertical_alignment="center")
 run_clicked = c_run.button("Roast it", type="primary", disabled=not has_key or too_short or not artifact_type)
+deep = c_deep.toggle("Deep mode", key="deep", help=DEEP_HELP)
+mode = "panel" if deep else "single"
 c_hint.caption(
     "Paste at least a few sentences so the critics have something to review." if too_short and artifact_text
-    else "About 20 seconds. Four critics review it, then a moderator decides." if mode == "panel"
-    else "Experiment mode: one call writes all four reviews and the verdict."
+    else "Deep roast: each critic reviews independently, then The Referee decides." if deep
+    else "Quick roast: four critics in one pass."
 )
 
 # --- Run -----------------------------------------------------------------------
 if run_clicked:
     context = Context(evidence=None if evidence == NOT_SET else evidence, priority_fit=None if fit == NOT_SET else fit)
     model = model_from_env()
-    with st.spinner("The critics are reviewing it, then The Referee decides…"):
+    with st.spinner("Deep roast in progress: four critics, then The Referee…" if deep else "Quick roast in progress…"):
         started = time.monotonic()
         run = run_review(client_from_env(), model, artifact_text, artifact_type, context, mode=mode)
         seconds = time.monotonic() - started
@@ -110,7 +114,7 @@ def show_verdict(run: ReviewRun, model: str) -> None:
                 f"- {m.summary} ({', '.join(m.finding_ids)})" for m in v.merged_issues))
         for note in run.rule_notes:
             html(f'<div class="pra-small">Rule: {escape(note)}</div>')
-        mode_note = "single prompt, one call" if run.mode == "single" else "The Referee"
+        mode_note = "quick roast (one call)" if run.mode == "single" else "deep roast (four critics, then The Referee)"
         html(f'<div class="pra-small">Reviewed by {escape(model)} · {mode_note}</div>')
 
 
@@ -150,29 +154,24 @@ if "result" in st.session_state:
     ok = sum(c.status == "ok" for c in run.critics)
     c_info.caption(f"{ok} of {len(run.critics)} critics answered in {seconds:.0f}s · saved as {run_id} · findings are AI-generated, check before acting")
 
-# --- Experiment ------------------------------------------------------------------
-if SHOW_EXPERIMENT:
+# --- Your runs on this text -------------------------------------------------------
+runs = runs_for(artifact_text) if artifact_text.strip() else []
+if runs:
     st.write("")
-    with st.container(key="experiment"):
-        html('<div class="pra-exp-title">Experiment: Panel vs Single prompt</div>'
-             '<div class="pra-exp-note">For testing the design. Normal users always get Panel.</div>')
-        st.segmented_control("Mode for the next run", list(MODES), key="mode_label", default="Panel (5 calls)")
-        runs = runs_for(artifact_text) if artifact_text.strip() else []
-        if runs:
-            st.markdown("**Runs on this text**")
-            st.dataframe(
-                [
-                    {
-                        "Run": r["run_id"],
-                        "Mode": "Panel" if r["mode"] == "panel" else "Single prompt",
-                        "Findings": r["finding_count"],
-                        "Verdict": r["verdict_shown"] or "none",
-                        "Time (s)": r["seconds"],
-                    }
-                    for r in reversed(runs)
-                ],
-                hide_index=True,
-                width="stretch",
-            )
-        else:
-            st.caption("No runs on this text yet. Run it in both modes to compare.")
+    with st.container(key="runs"):
+        html('<div class="pra-runs-title">Your runs on this text</div>'
+             '<div class="pra-runs-note">Run it with Deep mode off and on to compare.</div>')
+        st.dataframe(
+            [
+                {
+                    "Run": r["run_id"],
+                    "Mode": "Deep" if r["mode"] == "panel" else "Quick",
+                    "Findings": r["finding_count"],
+                    "Verdict": r["verdict_shown"] or "none",
+                    "Time (s)": r["seconds"],
+                }
+                for r in reversed(runs)
+            ],
+            hide_index=True,
+            width="stretch",
+        )

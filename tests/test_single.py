@@ -84,14 +84,14 @@ def test_runs_for_finds_both_modes_on_the_same_text(tmp_path):
     assert [r["mode"] for r in found] == ["single"]
 
 
-def test_experiment_panel_lists_runs_for_the_pasted_text(monkeypatch, tmp_path):
+def test_quick_roast_is_the_default_and_runs_are_listed(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_API_KEY", "test")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("arena.llm.client_from_env", lambda: OneCallClient([single_reply()]))
     at = AppTest.from_file(str(ROOT / "app.py")).run()
     at.text_area[0].input(ARTIFACT).run()
-    at.button_group[0].set_value("Single prompt (1 call)").run()
+    assert at.toggle(key="deep").value is False
     at.button[0].click().run()
     assert not at.exception
     table = at.dataframe[0].value
-    assert list(table["Mode"]) == ["Single prompt"] and list(table["Verdict"]) == ["Rework"]
+    assert list(table["Mode"]) == ["Quick"] and list(table["Verdict"]) == ["Rework"]

@@ -8,7 +8,7 @@ Paste a product idea, feature spec, pricing change or AI workflow. Four critics 
 
 ## Status
 
-Building V1. V1 is built: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. An experiment panel compares the panel with a single prompt on the same text. The spec and the prototypes that shaped it are in `docs/`.
+V1 is built: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison. The spec and the prototypes that shaped it are in `docs/`.
 
 ## What's here
 
@@ -33,8 +33,9 @@ The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). T
 pip install -r requirements.txt
 cp .env.example .env          # then put your Anthropic API key in .env
 python -m streamlit run app.py                                                # the app in your browser
-python -m arena.cli --file examples/audit_log_export.md                       # all four critics
-python -m arena.cli --file examples/audit_log_export.md --persona gatekeeper  # one critic
+python -m arena.cli --file examples/audit_log_export.md                       # quick roast
+python -m arena.cli --file examples/audit_log_export.md --deep                # deep roast
+python -m arena.cli --file examples/audit_log_export.md --deep --persona gatekeeper  # one critic
 python -m arena.cli --file examples/audit_log_export.md --type "Product idea" --evidence "Just a hunch"
 python -m pytest              # tests use a fake model, no API key needed
 ```
@@ -67,7 +68,7 @@ python -m pytest              # tests use a fake model, no API key needed
 - The panel was more cross-functional. Each critic stayed sharp in its own lane, and the Buyer connected a security risk to adoption, which the single prompt missed. Its Referee also tied more lenses together.
 - In one call, the weakest lens (business) got the least attention. That matches the risk the panel design was meant to address: roles blending in a single pass.
 
-**Decision for now.** Keep the panel as the default for users. Its advantage is the depth of each lens, not the raw count of problems found, and that is what a cross-functional review is for. One run on one spec is not proof, so the next step is 2 to 3 runs per mode on a few more specs, including a strong spec that should pass.
+**Decision.** Quick by default, deep on demand. The single prompt caught the planted problems, so it is the fast default (a **quick roast**). The panel keeps each lens sharper, so it is one toggle away (**Deep mode**). One run on one spec is not proof, so the next step is 2 to 3 runs per mode on a few more specs, including a strong spec that should pass.
 
 ## Planned stack
 

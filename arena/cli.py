@@ -1,7 +1,8 @@
 """Run a full review on one file and print it.
 
-    python -m arena.cli --file examples/audit_log_export.md
-    python -m arena.cli --file examples/audit_log_export.md --persona gatekeeper
+    python -m arena.cli --file examples/audit_log_export.md            # quick roast
+    python -m arena.cli --file examples/audit_log_export.md --deep     # deep roast
+    python -m arena.cli --file examples/audit_log_export.md --deep --persona gatekeeper
     python -m arena.cli --file examples/audit_log_export.md --evidence "Just a hunch" --fit Conflicts
     python -m arena.cli --file examples/audit_log_export.md --json
 """
@@ -78,7 +79,7 @@ def main() -> int:
     parser.add_argument("--evidence", choices=typing.get_args(Evidence))
     parser.add_argument("--fit", choices=typing.get_args(PriorityFit), help="fit with current priority")
     parser.add_argument("--persona", default="all", help="'all' or one of: " + ", ".join(PANEL))
-    parser.add_argument("--mode", choices=("panel", "single"), default="panel", help="single = one call, for the experiment")
+    parser.add_argument("--deep", action="store_true", help="deep roast: four critics independently, then The Referee")
     parser.add_argument("--json", action="store_true", help="print full JSON instead of a readable summary")
     args = parser.parse_args()
 
@@ -100,7 +101,7 @@ def main() -> int:
         args.type,
         Context(evidence=args.evidence, priority_fit=args.fit),
         persona_ids,
-        args.mode,
+        "panel" if args.deep else "single",
     )
     seconds = time.monotonic() - started
 
