@@ -8,7 +8,7 @@ Paste a product idea, feature spec, pricing change or AI workflow. Four critics 
 
 ## Status
 
-Building V1. Steps 1–5 of 6 are done: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. An experiment panel compares the panel with a single prompt on the same text. The spec and the prototypes that shaped it are in `docs/`.
+Building V1. V1 is built: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. An experiment panel compares the panel with a single prompt on the same text. The spec and the prototypes that shaped it are in `docs/`.
 
 ## What's here
 
@@ -38,6 +38,36 @@ python -m arena.cli --file examples/audit_log_export.md --persona gatekeeper  # 
 python -m arena.cli --file examples/audit_log_export.md --type "Product idea" --evidence "Just a hunch"
 python -m pytest              # tests use a fake model, no API key needed
 ```
+
+## Experiment: Panel vs Single prompt
+
+**Question.** Do four independent critics plus a referee (5 calls) find more than one prompt that plays every role (1 call)?
+
+**Setup.** The same spec (`examples/audit_log_export.md`), the same model (Claude Sonnet 5.5), one run in each mode. The spec has five problems planted in it. Full reports: [panel](docs/experiments/audit-log-export-panel.md), [single prompt](docs/experiments/audit-log-export-single.md).
+
+| Planted problem | Panel | Single prompt |
+| --- | --- | --- |
+| Long-lived credentials pasted into a settings page | Found | Found |
+| Personal data exported with no filtering | Found | Found |
+| Failed exports retried silently, no alert | Found | Found |
+| No defaults and no way to test the setup | Found | Found |
+| Changes to the export settings not audit-logged | Partly | Found |
+| **Score** | **4.5 / 5** | **5 / 5** |
+
+| | Panel | Single prompt |
+| --- | --- | --- |
+| Verdict | Rework | Rework |
+| Findings | 12 | 11 |
+| The Skeptical Buyer | Major, 3 findings, linked security to adoption | Minor, 2 findings, softer |
+| Issues raised by more than one critic | 3, one spanning business, engineering and security | 2 |
+
+**What I saw.**
+
+- On catching planted problems, the single prompt kept up, and caught the audit-logging gap more explicitly.
+- The panel was more cross-functional. Each critic stayed sharp in its own lane, and the Buyer connected a security risk to adoption, which the single prompt missed. Its Referee also tied more lenses together.
+- In one call, the weakest lens (business) got the least attention. That matches the risk the panel design was meant to address: roles blending in a single pass.
+
+**Decision for now.** Keep the panel as the default for users. Its advantage is the depth of each lens, not the raw count of problems found, and that is what a cross-functional review is for. One run on one spec is not proof, so the next step is 2 to 3 runs per mode on a few more specs, including a strong spec that should pass.
 
 ## Planned stack
 

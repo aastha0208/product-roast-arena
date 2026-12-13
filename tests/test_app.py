@@ -28,7 +28,8 @@ def test_run_log_appends_and_groups_by_session(tmp_path):
 
 
 def test_report_contains_verdict_findings_and_override_note():
-    md = to_markdown(sample_run("Proceed"), "Audit export", "m")
+    md = to_markdown(sample_run("Proceed"), "Audit export", "m", "r-0007")
+    assert "**Mode:** Panel" in md and "**Run:** r-0007" in md
     assert "**Verdict:** Proceed with conditions (The Referee said Proceed; the rules changed it)" in md
     assert "**SEC-1**" in md and "## The critics" in md
 

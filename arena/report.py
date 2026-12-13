@@ -3,8 +3,17 @@
 from .schemas import ReviewRun
 
 
-def to_markdown(run: ReviewRun, artifact_name: str, model: str) -> str:
-    lines = [f"# Product Roast Arena: {artifact_name}", "", f"**Decision:** {run.decision_question}  "]
+MODE_LABEL = {"panel": "Panel (four critics, then The Referee: 5 calls)", "single": "Single prompt (1 call)"}
+
+
+def to_markdown(run: ReviewRun, artifact_name: str, model: str, run_id: str | None = None) -> str:
+    run_part = f" · **Run:** {run_id}" if run_id else ""
+    lines = [
+        f"# Product Roast Arena: {artifact_name}",
+        "",
+        f"**Mode:** {MODE_LABEL[run.mode]}{run_part}  ",
+        f"**Decision:** {run.decision_question}  ",
+    ]
     ref = run.referee
     if ref and ref.status == "ok":
         v = ref.verdict

@@ -146,7 +146,7 @@ if "result" in st.session_state:
         with cols[i % 2]:
             show_critic(i, c)
     c_dl, c_info = st.columns([1, 2], vertical_alignment="center")
-    c_dl.download_button("Download Markdown report", to_markdown(run, name, model), file_name="roast-report.md", mime="text/markdown")
+    c_dl.download_button("Download Markdown report", to_markdown(run, name, model, run_id), file_name=f"roast-report-{run_id}-{run.mode}.md", mime="text/markdown")
     ok = sum(c.status == "ok" for c in run.critics)
     c_info.caption(f"{ok} of {len(run.critics)} critics answered in {seconds:.0f}s · saved as {run_id} · findings are AI-generated, check before acting")
 
