@@ -88,3 +88,10 @@ def test_screen_other_type_can_be_saved_and_used(monkeypatch, tmp_path):
     assert not at.exception
     assert at.selectbox(key="artifact_type").value == "Vendor evaluation"
     assert "Vendor evaluation" in at.selectbox(key="artifact_type").options
+
+
+def test_model_label_is_readable():
+    from arena.llm import model_label
+
+    assert model_label("claude-sonnet-5-5") == "Claude Sonnet 5.5"
+    assert model_label("gpt-5.1") == "GPT 5.1"

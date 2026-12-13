@@ -39,3 +39,15 @@ def client_from_env() -> OpenAICompatibleClient:
 
 def model_from_env() -> str:
     return os.environ.get("LLM_MODEL", DEFAULT_MODEL)
+
+
+def model_label(model: str) -> str:
+    """A readable name for display, e.g. claude-sonnet-5-5 -> Claude Sonnet 5.5."""
+    name = model.split("/")[-1]
+    parts = name.split("-")
+    words, version = [], []
+    for part in parts:
+        (version if part.isdigit() else words).append(part)
+    acronyms = {"gpt": "GPT", "ai": "AI"}
+    label = " ".join(acronyms.get(w, w.capitalize() if w.islower() else w) for w in words)
+    return f"{label} {'.'.join(version)}".strip()

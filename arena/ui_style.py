@@ -4,8 +4,28 @@ from html import escape
 
 CSS = """
 <style>
-.block-container { max-width: 980px; padding-top: 2.5rem; }
-h1 { font-weight: 700; letter-spacing: -0.01em; }
+/* Page */
+.block-container { max-width: 980px; padding-top: 2.5rem; padding-bottom: 4rem; }
+header[data-testid="stHeader"] { display: none; }
+h1 { font-size: 34px !important; font-weight: 700 !important; letter-spacing: -0.01em; padding: 0 0 4px !important; }
+.pra-subtitle { font-size: 16px; color: #5c5f6a; margin: -6px 0 18px; }
+
+/* Inputs: white with a light border, as in the prototype */
+[data-testid="stWidgetLabel"] p { font-size: 14px; font-weight: 600; color: #262730; }
+[data-baseweb="select"] > div, [data-baseweb="input"] {
+  background: #ffffff !important; border: 1px solid #d5d8de !important; border-radius: 8px !important; }
+[data-baseweb="select"] > div * { background-color: transparent !important; }
+[data-testid="stSelectbox"] [role="group"] { background: #ffffff !important; border: 1px solid #d5d8de !important; border-radius: 8px !important; }
+[data-baseweb="textarea"], [data-baseweb="base-input"] { background: #ffffff !important; border: none !important; }
+[data-testid="stTextArea"] textarea { background: #ffffff !important; border: 1px solid #d5d8de !important;
+  border-radius: 8px !important; font-family: 'Source Code Pro', ui-monospace, monospace; font-size: 13px; line-height: 1.5; }
+.st-key-artifact_type_box { max-width: 340px; }
+[data-testid="stExpander"] details { border-radius: 8px; border-color: #e3e5ea; }
+
+/* Roast it */
+.stButton button[kind="primary"] { background: #ff4b4b; border: 0; border-radius: 8px; font-weight: 600;
+  font-size: 15px; min-height: 44px; padding: 0 26px; }
+.stButton button[kind="primary"]:hover { background: #e64444; }
 
 /* Verdict card */
 .st-key-verdict { background: #fff7e8; border: 1px solid #f3d6a4; border-radius: 12px; padding: 22px 24px; }

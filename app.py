@@ -12,7 +12,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from arena.artifacts import derive_name, load_custom_types, save_custom_type
-from arena.llm import client_from_env, model_from_env
+from arena.llm import client_from_env, model_from_env, model_label
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import append_run, runs_for
@@ -39,7 +39,7 @@ def html(markup: str) -> None:
 
 # --- Header and input ----------------------------------------------------------
 st.title("Product Roast Arena")
-st.caption("Cross-functional review before engineering starts.")
+html('<div class="pra-subtitle">Cross-functional review before engineering starts.</div>')
 
 
 def save_new_type() -> None:
@@ -51,7 +51,8 @@ def save_new_type() -> None:
 
 if "artifact_type" not in st.session_state:
     st.session_state["artifact_type"] = "Feature specification"
-choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type")
+with st.container(key="artifact_type_box"):
+    choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type")
 artifact_type = choice
 if choice == OTHER:
     c_new, c_save = st.columns([3, 1], vertical_alignment="bottom")
@@ -115,7 +116,7 @@ def show_verdict(run: ReviewRun, model: str) -> None:
         for note in run.rule_notes:
             html(f'<div class="pra-small">Rule: {escape(note)}</div>')
         mode_note = "quick roast (one call)" if run.mode == "single" else "deep roast (four critics, then The Referee)"
-        html(f'<div class="pra-small">Reviewed by {escape(model)} · {mode_note}</div>')
+        html(f'<div class="pra-small">Reviewed by {escape(model_label(model))} · {mode_note}</div>')
 
 
 def show_critic(i: int, c) -> None:
