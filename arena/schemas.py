@@ -113,6 +113,7 @@ class RefereeResult(BaseModel):
 class ReviewRun(BaseModel):
     """One full review: four critics, The Referee, and the verdict after the rules."""
 
+    mode: Literal["panel", "single"] = "panel"
     artifact_type: str
     decision_question: str
     context: Context

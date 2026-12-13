@@ -8,7 +8,7 @@ Paste a product idea, feature spec, pricing change or AI workflow. Four critics 
 
 ## Status
 
-Building V1. Steps 1–4 of 6 are done: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. The spec and the prototypes that shaped it are in `docs/`.
+Building V1. Steps 1–5 of 6 are done: a Streamlit screen where four critics review in parallel, then The Referee weighs their views into one verdict, checked by plain-code rules. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. An experiment panel compares the panel with a single prompt on the same text. The spec and the prototypes that shaped it are in `docs/`.
 
 ## What's here
 

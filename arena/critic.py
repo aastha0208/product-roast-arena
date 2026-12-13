@@ -61,8 +61,12 @@ def build_prompts(persona: Persona, artifact_text: str, artifact_type: str) -> t
 
 def parse_review(raw: str, persona: Persona) -> ModelReview:
     """Parse and validate the model's reply. Raises ValueError on any problem."""
+    return validate_review(extract_json(raw), persona)
+
+
+def validate_review(data: dict, persona: Persona) -> ModelReview:
     try:
-        review = ModelReview.model_validate(extract_json(raw))
+        review = ModelReview.model_validate(data)
     except ValidationError as e:
         raise ValueError(f"Reply did not match the format: {e}") from e
     bad = [f.category for f in review.findings if f.category not in persona.allowed_categories]

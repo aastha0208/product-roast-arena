@@ -47,8 +47,12 @@ def build_user_prompt(
 
 
 def parse_verdict(raw: str, known_ids: set[str]) -> ModelVerdict:
+    return validate_verdict(extract_json(raw), known_ids)
+
+
+def validate_verdict(data: dict, known_ids: set[str]) -> ModelVerdict:
     try:
-        verdict = ModelVerdict.model_validate(extract_json(raw))
+        verdict = ModelVerdict.model_validate(data)
     except ValidationError as e:
         raise ValueError(f"Reply did not match the format: {e}") from e
     unknown = sorted({i for m in verdict.merged_issues for i in m.finding_ids} - known_ids)

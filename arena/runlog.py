@@ -22,7 +22,7 @@ def session_id(text: str) -> str:
     return "s-" + artifact_hash(text)[:8]
 
 
-def append_run(run: ReviewRun, artifact_name: str, artifact_text: str, model: str, mode: str = "panel",
+def append_run(run: ReviewRun, artifact_name: str, artifact_text: str, model: str,
                seconds: float = 0.0, path: Path = DEFAULT_LOG) -> dict:
     existing = sum(1 for _ in path.open(encoding="utf-8")) if path.exists() else 0
     record = {
@@ -33,7 +33,7 @@ def append_run(run: ReviewRun, artifact_name: str, artifact_text: str, model: st
         "artifact_type": run.artifact_type,
         "artifact_hash": artifact_hash(artifact_text),
         "context": run.context.model_dump(),
-        "mode": mode,
+        "mode": run.mode,
         "models": {c.persona_id: c.model for c in run.critics} | ({"referee": run.referee.model} if run.referee else {}),
         "prompt_version": PROMPT_VERSION,
         "seconds": round(seconds, 1),
@@ -47,3 +47,19 @@ def append_run(run: ReviewRun, artifact_name: str, artifact_text: str, model: st
     with path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(record) + "\n")
     return record
+
+
+def runs_for(artifact_text: str, path: Path = DEFAULT_LOG) -> list[dict]:
+    """Every logged run on this exact text, oldest first."""
+    if not path.exists():
+        return []
+    sid = session_id(artifact_text)
+    runs = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            record = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if record.get("session_id") == sid:
+            runs.append(record)
+    return runs
