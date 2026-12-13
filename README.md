@@ -8,7 +8,7 @@ Paste a product idea, feature spec, pricing change or AI workflow. Four critics 
 
 ## Status
 
-Design phase. The app is not built yet. This repo holds the spec and the prototypes that shaped it.
+Building V1. Step 1 of 6 is done: one critic (The Gatekeeper) returns a checked, structured review. The spec and the prototypes that shaped it are in `docs/`.
 
 ## What's here
 
@@ -26,6 +26,15 @@ The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). T
 1. **Review screen.** Started with user-facing settings for mode and model per persona.
 2. **Second opinion.** Explored running the same review on several models and grouping findings by agreement.
 3. **V1.** Settled on no settings for users: one default model (Claude Sonnet 5.5), one button. Second opinions move to V1.1, and side-by-side comparison comes later. The data is structured from day one (finding IDs, fixed categories per persona, review sessions) so comparison can be added without rework.
+
+## Run it (step 1: one critic)
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env          # then put your Anthropic API key in .env
+python -m arena.cli --persona gatekeeper --type "Feature specification" --file examples/audit_log_export.md
+python -m pytest              # tests use a fake model, no API key needed
+```
 
 ## Planned stack
 

@@ -1,0 +1,41 @@
+"""One small wrapper around any OpenAI-compatible endpoint.
+
+V1 talks to Claude through Anthropic's OpenAI-compatible endpoint. To use
+OpenRouter later, change LLM_BASE_URL and LLM_MODEL in .env: no code changes.
+"""
+
+import os
+from typing import Protocol
+
+from openai import OpenAI
+
+DEFAULT_BASE_URL = "https://api.anthropic.com/v1/"
+DEFAULT_MODEL = "claude-sonnet-5-5"
+
+
+class ChatClient(Protocol):
+    def complete(self, model: str, system: str, user: str) -> str: ...
+
+
+class OpenAICompatibleClient:
+    def __init__(self, api_key: str, base_url: str, timeout: float = 120.0):
+        self._client = OpenAI(api_key=api_key, base_url=base_url, timeout=timeout)
+
+    def complete(self, model: str, system: str, user: str) -> str:
+        response = self._client.chat.completions.create(
+            model=model,
+            max_tokens=4000,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        )
+        return (response.choices[0].message.content or "").strip()
+
+
+def client_from_env() -> OpenAICompatibleClient:
+    api_key = os.environ.get("LLM_API_KEY")
+    if not api_key:
+        raise RuntimeError("Set LLM_API_KEY in your .env file (see .env.example).")
+    return OpenAICompatibleClient(api_key, os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL))
+
+
+def model_from_env() -> str:
+    return os.environ.get("LLM_MODEL", DEFAULT_MODEL)
