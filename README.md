@@ -27,17 +27,113 @@ The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). T
 2. **Second opinion.** Explored running the same review on several models and grouping findings by agreement.
 3. **V1.** Settled on no settings for users: one default model (Claude Sonnet 5.5), one button. Second opinions move to V1.1, and side-by-side comparison comes later. The data is structured from day one (finding IDs, fixed categories per persona, review sessions) so comparison can be added without rework.
 
-## Run it
+## How to use it on your own computer
+
+No coding experience needed. The first setup takes about 15 minutes. After that, starting the app takes two commands.
+
+### What you need
+
+- A computer running Windows or macOS.
+- **Python 3.10 or newer.** It's free; you'll install it in step 1.
+- **A Claude API key.** This is a password that lets the app talk to Claude. It's paid by usage, so you'll need to add a payment method. A quick roast makes 1 call to Claude, and a deep roast makes 5.
+
+### One-time setup
+
+**1. Install Python**
+- Download it from [python.org/downloads](https://www.python.org/downloads/) and run the installer.
+- **Windows:** on the first screen, tick **"Add python.exe to PATH"** before clicking Install.
+
+**2. Download this project**
+- On this page, click the green **Code** button, then **Download ZIP**.
+- Unzip it somewhere easy to find, such as your Documents folder. You'll get a folder called `product-roast-arena-main`.
+
+**3. Open a terminal in that folder**
+
+A terminal is a window where you type commands.
+- **Windows:** open the folder in File Explorer, click the address bar, type `powershell` and press Enter.
+- **Mac:** open the **Terminal** app, type `cd ` (with a space after it), drag the folder into the window, and press Enter.
+
+**4. Install what the app needs**
+
+Copy this line into the terminal and press Enter. It takes a minute or two.
+```
+python -m pip install -r requirements.txt
+```
+On a Mac, if it says `python: command not found`, use `python3` instead of `python` here and in every later step.
+
+**5. Get your Claude API key**
+- Sign in or create an account at [platform.claude.com](https://platform.claude.com), and add a payment method under Billing.
+- Go to **Settings → API keys** and click **Create key**.
+- Copy the key. It starts with `sk-ant-`, and it is shown **only once**, so keep it somewhere safe.
+
+**6. Put your key into the app**
+- In the project folder, make a copy of the file `.env.example` and name the copy `.env` (just a dot and "env", nothing else).
+- Open `.env` in Notepad (Windows) or TextEdit (Mac).
+- Replace `your-anthropic-api-key` with your key, then save.
+
+It should look like this:
+```
+LLM_API_KEY=sk-ant-...your key...
+LLM_BASE_URL=https://api.anthropic.com/v1/
+LLM_MODEL=claude-sonnet-5-5
+```
+Your key stays on your computer. The `.env` file is never uploaded to GitHub, and you should never paste your key into a chat or an email.
+
+> **Can't see `.env.example`?** Files that start with a dot are hidden by default.
+> - **Windows:** in File Explorer, choose **View → Show → Hidden items**.
+> - **Mac:** press **Cmd + Shift + .** in Finder.
+
+### Start the app
+
+In the terminal, from the project folder, run:
+```
+python -m streamlit run app.py
+```
+Your browser opens the app at `http://localhost:8501`. The app runs only on your computer; nobody else can see it.
+
+**To stop it:** go back to the terminal and press **Ctrl + C**.
+
+**Next time:** open a terminal in the project folder (step 3) and run the same command. You don't need to repeat the setup.
+
+### Roast something
+
+1. **Pick what you're reviewing.**
+   - **Idea:** an early product or feature idea.
+   - **Proposal:** has a why and a rough scope.
+   - **Specification:** detailed enough to build.
+   - Also: **Pricing change** or **AI workflow**.
+   - Choose **Other…** to name and save your own type.
+2. **Paste your text** into the big box. It needs at least a few sentences. To try it out, paste the sample spec from `examples/audit_log_export.md`.
+3. **Optional context** (you can skip this): say why you think it's needed and how it fits your current priorities. Both help the verdict.
+4. **Choose a mode.**
+   - Leave **Deep mode** off for a quick roast, about 10 seconds.
+   - Turn it on for a deeper review, about 20 seconds, where each critic works independently.
+5. Click **Roast it** and watch the critics finish.
+6. **Read the results:**
+   - **Verdict:** Proceed, Proceed with conditions, or Rework, with the top fixes and a scorecard for each critic.
+   - **Critics:** each critic's reaction, findings and the question you must answer.
+   - **Report:** click **Download report** to save everything as a file you can share.
+
+Edit your text and click **Roast it again** to see whether the fixes landed. Every run on the same text is listed at the bottom so you can compare them.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `python` is not recognized | Reinstall Python and tick **"Add python.exe to PATH"** (Windows), or use `python3` (Mac). |
+| "Add your API key to the .env file" | Check that the file is named exactly `.env` (not `.env.txt`), is in the project folder, and contains your key. Then stop the app and start it again. |
+| "Invalid API key" or "401" | The key was copied wrong or deleted. Create a new one and paste it into `.env`. |
+| The **Roast it** button is grey | Paste a few more sentences. It needs at least 20 words. |
+| "Credit balance is too low" | Add credit or a payment method in the Claude Console. |
+
+### For developers
 
 ```bash
-pip install -r requirements.txt
-cp .env.example .env          # then put your Anthropic API key in .env
-python -m streamlit run app.py                                                # the app in your browser
-python -m arena.cli --file examples/audit_log_export.md                       # quick roast
+python -m arena.cli --file examples/audit_log_export.md                       # quick roast in the terminal
 python -m arena.cli --file examples/audit_log_export.md --deep                # deep roast
 python -m arena.cli --file examples/audit_log_export.md --deep --persona gatekeeper  # one critic
 python -m arena.cli --file examples/audit_log_export.md --type Idea --evidence "Just a hunch"
-python -m pytest              # tests use a fake model, no API key needed
+python -m pytest                                                              # tests use a fake model, no API key needed
 ```
 
 ## Experiment: Panel vs Single prompt
