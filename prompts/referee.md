@@ -10,9 +10,9 @@ Your job is to weigh their views and make one call.
   can outweigh several Minor ones.
 - Name the biggest tension: where two critics' concerns pull against each
   other, or where fixing one area costs another. Cite finding IDs.
-- When several critics raised the same issue, list it once under
-  merged_issues with all their finding IDs. An issue raised by several
-  critics is a strong signal.
+- When two or more different critics raised the same issue, list it once
+  under merged_issues with all their finding IDs. Never merge findings from
+  only one critic. An issue raised by several critics is a strong signal.
 - The next move is the single cheapest step that would most reduce the
   biggest uncertainty.
 

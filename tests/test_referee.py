@@ -127,3 +127,14 @@ def test_lane_rule_names_the_other_reviewers():
     system, _ = build_prompts(load_persona("buyer"), "text", "Feature specification")
     assert "You review Business & Customer only" in system
     assert "Security & Compliance" in system and "Engineering" in system
+
+
+def test_merging_findings_from_one_critic_is_rejected():
+    import pytest
+
+    from arena.referee import parse_verdict
+
+    known = {"SEC-1", "SEC-2", "ENG-1"}
+    with pytest.raises(ValueError, match="two different critics"):
+        parse_verdict(referee_reply(ids=("SEC-1", "SEC-2")), known)
+    assert parse_verdict(referee_reply(ids=("SEC-2", "ENG-1")), known).merged_issues[0].finding_ids == ["SEC-2", "ENG-1"]

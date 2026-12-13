@@ -54,6 +54,12 @@ def parse_verdict(raw: str, known_ids: set[str]) -> ModelVerdict:
     unknown = sorted({i for m in verdict.merged_issues for i in m.finding_ids} - known_ids)
     if unknown:
         raise ValueError(f"Unknown finding IDs {unknown}. Use only: {sorted(known_ids)}")
+    single = [m.finding_ids for m in verdict.merged_issues if len({i.split("-")[0] for i in m.finding_ids}) < 2]
+    if single:
+        raise ValueError(
+            f"Merged issues must combine findings from at least two different critics; these do not: {single}. "
+            "Drop them or add the matching finding from another critic."
+        )
     return verdict  # a disallowed verdict is not an error: the rules override it later
 
 
