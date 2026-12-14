@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Second and third opinion</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#f7f7f9}
+a{color:#d92d20}a:hover{color:#b42318}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #1d2433; background: #f7f7f9; min-height: 100vh">
+<div style="max-width: 1120px; margin: 0 auto; padding: 40px 24px 64px; display: flex; flex-direction: column; gap: 20px">
+
+<header style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+<div style="width: 52px; height: 52px; border-radius: 14px; background: #d92d20; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px rgba(217,45,32,.25)">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 1-3s-3 1-3 6a6 6 0 0 0 12 0c0-6-6-8-6-12z"></path></svg>
+</div>
+<div style="flex: 1 1 300px">
+<h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em">Product Roast Arena</h1>
+<p style="margin: 2px 0 0; font-size: 15px; color: #5b6475">Four AI critics roast you so your customers don't have to.</p>
+</div>
+</header>
+
+<div style="background: #fff; border: 1px solid #e4e7ec; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: #475467">
+<b style="color: #1d2433">Scheduled audit-log export</b><span>· Specification · Ready for engineering?</span>
+</div>
+
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+<span style="font-size: 12px; font-weight: 700; color: #5b6475; letter-spacing: .06em; text-transform: uppercase">Do the models agree?</span>
+<span style="font-size: 15px; font-weight: 700">{{summary}}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{strip}}" as="s" hint-placeholder-count="3">
+<sc-if value="{{s.added}}" hint-placeholder-val="{{ true }}">
+<div style="border: 1px solid #e4e7ec; border-radius: 12px; padding: 12px 14px; background: {{s.bg}}; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; font-weight: 700; color: #344054">{{s.name}}</span>
+<span style="font-size: 17px; font-weight: 800; color: {{s.fg}}">{{s.verdict}}</span>
+<span style="font-size: 13px; color: #475467; line-height: 1.4">{{s.gist}}</span>
+</div>
+</sc-if>
+<sc-if value="{{s.missing}}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px dashed #d0d5dd; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; justify-content: center">
+<span style="font-size: 13px; font-weight: 700; color: #475467">{{s.name}}</span>
+<span style="font-size: 13px; color: #667085">Not asked yet</span>
+</div>
+</sc-if>
+</sc-for>
+</div>
+<sc-if value="{{disagree}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; line-height: 1.5; background: #fffaeb; border-radius: 10px; padding: 10px 12px; color: #7a2e0e"><b>Where they split:</b> GPT thinks the credentials problem can be fixed as a condition before engineering starts. Claude and Gemini think setup has to be redesigned first. Settle the credential model before anything else.</p>
+</sc-if>
+</section>
+
+<nav style="display: flex; gap: 8px; flex-wrap: wrap" aria-label="Opinions by model">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="1">
+<sc-if value="{{p.active}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{p.pick}}" aria-pressed="true" style="height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid #1d2433; background: #1d2433; color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 999px; background: {{p.dot}}"></span>{{p.name}}</button>
+</sc-if>
+<sc-if value="{{p.inactive}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{p.pick}}" style="height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid #d0d5dd; background: #fff; color: #344054; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 999px; background: {{p.dot}}"></span>{{p.name}}</button>
+</sc-if>
+</sc-for>
+</nav>
+
+<div style="background: #fff; border: 1px solid #e4e7ec; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; gap: 4px; background: #eceef2; padding: 4px; border-radius: 12px; align-self: flex-start">
+<span style="height: 36px; padding: 0 16px; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.12); font-size: 14px; font-weight: 600; display: flex; align-items: center">Verdict</span>
+<span style="height: 36px; padding: 0 16px; font-size: 14px; font-weight: 600; color: #475467; display: flex; align-items: center">Critics</span>
+<span style="height: 36px; padding: 0 16px; font-size: 14px; font-weight: 600; color: #475467; display: flex; align-items: center">Report</span>
+</div>
+
+<section style="background: {{cur.bg}}; border: 1px solid {{cur.border}}; border-radius: 16px; padding: 22px 24px; display: flex; gap: 24px; flex-wrap: wrap">
+<div style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 700; color: {{cur.fg}}; text-transform: uppercase; letter-spacing: .06em">Ready for engineering?</span>
+<span style="font-size: 40px; font-weight: 800; color: {{cur.fg}}; letter-spacing: -0.03em; line-height: 1.05">{{cur.verdict}}</span>
+<span style="font-size: 13px; color: {{cur.fg}}">The Referee · {{cur.name}} · quick roast</span>
+</div>
+<div style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.5">
+<div><b>Biggest tension:</b> {{cur.tension}}</div>
+<b>Top fixes</b>
+<sc-for list="{{cur.fixes}}" as="f" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; align-items: flex-start"><span style="flex: 0 0 24px; height: 24px; border-radius: 999px; background: {{cur.fg}}; color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{f.n}}</span><span>{{f.text}}</span></div>
+</sc-for>
+</div>
+</section>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{cur.critics}}" as="c" hint-placeholder-count="4">
+<div style="border: 1px solid #e4e7ec; border-top: 4px solid {{c.color}}; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; font-weight: 700; color: {{c.color}}">{{c.name}}</span>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: {{c.sevBg}}; color: {{c.sevFg}}">{{c.sev}}</span>
+<span style="font-size: 13px; font-style: italic; color: #344054; line-height: 1.4">"{{c.line}}"</span>
+</div>
+</sc-for>
+</div>
+</div>
+
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<div style="flex: 1 1 260px">
+<div style="font-size: 16px; font-weight: 700">Want another opinion?</div>
+<div style="font-size: 13px; color: #5b6475">Runs the same text on another model. Uses your OpenRouter key · quick roast · about 10 seconds</div>
+</div>
+<sc-if value="{{showGpt}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{addGpt}}" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #d92d20; color: #fff; font-size: 14px; font-weight: 700">Second opinion: GPT</button>
+</sc-if>
+<sc-if value="{{showGemini}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{addGemini}}" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #d0d5dd; background: #fff; color: #1d2433; font-size: 14px; font-weight: 700">{{geminiLabel}}</button>
+</sc-if>
+<sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 14px; font-weight: 600; color: #067647">All three opinions are in.</span>
+<button onClick="{{reset}}" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #d0d5dd; background: #fff; font-size: 14px; font-weight: 600">Start over</button>
+</sc-if>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1250}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { added: ['claude'], active: 'claude' }; }
+  renderVals() {
+    const V = {
+      'Rework': { bg: '#fef3f2', border: '#fecdca', fg: '#b42318' },
+      'Proceed with conditions': { bg: '#fffaeb', border: '#fedf89', fg: '#b54708' },
+      'Proceed': { bg: '#ecfdf3', border: '#abefc6', fg: '#067647' }
+    };
+    const S = { Critical: ['#fee4e2','#912018'], Major: ['#fef0c7','#93370d'], Minor: ['#d1e9ff','#194185'] };
+    const C = [['The Skeptical Buyer','#067647'],['The 3 AM Engineer','#1d4ed8'],['The Impatient User','#6d28d9'],['The Gatekeeper','#b42318']];
+    const crit = (sevs, lines) => C.map(([name, color], i) => ({ name, color, sev: sevs[i], sevBg: S[sevs[i]][0], sevFg: S[sevs[i]][1], line: lines[i] }));
+    const M = {
+      claude: { name: 'Claude', verdict: 'Rework', gist: 'Redesign setup before engineering.',
+        tension: 'Pasted keys are the base of setup, but a safer role-based connection changes setup, testing and failure handling.',
+        fixes: ['Replace pasted keys with a role the customer grants.', 'Only advance the export after a confirmed upload; backfill gaps.', 'Add a test-connection step and failure alerts.'],
+        critics: crit(['Major','Major','Major','Major'], ["Who asked for this, and who's paying?", "Silent retries? I'll find out at 3 AM.", 'Paste raw keys with no test button? Out.', 'Pasted cloud keys? Absolutely not.']) },
+      gpt: { name: 'GPT', verdict: 'Proceed with conditions', gist: 'Fixable as conditions before build.',
+        tension: 'Security wants a role-based connection, but the Buyer worries it slows setup for smaller customers.',
+        fixes: ['Swap pasted keys for a customer-granted role.', 'Alert admins when an export fails.', 'Make personal-data fields opt-in.'],
+        critics: crit(['Minor','Major','Minor','Major'], ['Nice to have, prove the demand.', 'Retries need a backfill plan.', 'Fine once there are defaults.', 'Keys must go before launch.']) },
+      gemini: { name: 'Gemini', verdict: 'Rework', gist: "Can't trust exports or pass review yet.",
+        tension: "Exports can't be trusted until failures are visible, and setup can't pass a security review with pasted keys.",
+        fixes: ['Design failure handling and backfill first.', 'Move to a role-based connection.', 'Limit export size for large tenants.'],
+        critics: crit(['Major','Critical','Major','Major'], ['Big customers will block this setup.', 'A failed export leaves a silent hole.', 'Too many settings before the first export.', 'Who can redirect the audit log?']) }
+    };
+    const order = ['claude','gpt','gemini'];
+    const added = this.state.added;
+    const has = (id) => added.includes(id);
+    const add = (id) => () => this.setState({ added: [...added, id], active: id });
+    const strip = order.map((id) => {
+      const m = M[id];
+      return { name: m.name, verdict: m.verdict, gist: m.gist, bg: V[m.verdict].bg, fg: V[m.verdict].fg, added: has(id), missing: !has(id) };
+    });
+    const verdicts = added.map((id) => M[id].verdict);
+    const counts = {};
+    verdicts.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+    const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    const n = added.length;
+    const summary = n === 1 ? 'Only one opinion so far' : (counts[top] === n ? 'All ' + n + ' say ' + top : counts[top] + ' of ' + n + ' say ' + top);
+    const cur0 = M[this.state.active];
+    const cur = { ...cur0, ...V[cur0.verdict], fixes: cur0.fixes.map((text, i) => ({ n: i + 1, text })) };
+    const pills = added.map((id) => ({ name: M[id].name, dot: V[M[id].verdict].fg, active: id === this.state.active, inactive: id !== this.state.active, pick: () => this.setState({ active: id }) }));
+    return {
+      strip, summary, cur, pills,
+      disagree: Object.keys(counts).length > 1,
+      showGpt: !has('gpt'), showGemini: !has('gemini'), allDone: n === 3,
+      geminiLabel: has('gpt') ? 'Third opinion: Gemini' : 'Another opinion: Gemini',
+      addGpt: add('gpt'), addGemini: add('gemini'),
+      reset: () => this.setState({ added: ['claude'], active: 'claude' })
+    };
+  }
+}
+</script>
+</body>
+</html>
