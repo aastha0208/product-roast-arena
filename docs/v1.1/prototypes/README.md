@@ -2,6 +2,6 @@
 
 | Folder | What it shows |
 | --- | --- |
-| `01-second-and-third-opinion/` | Clickable flow: start with Claude's roast, add GPT and Gemini opinions, switch models with pills, and see where the verdicts agree or split. Sample data only. |
+| `01-second-and-third-opinion/` | Clickable flow (`Main`) plus a five-step user journey (`Journey1` to `Journey5`): after the first roast, asking GPT, GPT's opinion, a third opinion from Gemini, and switching back to compare. Sample data only. |
 
 The earlier V1 exploration is in [`../../v1/prototypes/02-second-opinion/`](../../v1/prototypes/02-second-opinion/).

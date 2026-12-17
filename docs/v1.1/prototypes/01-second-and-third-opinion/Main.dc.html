@@ -13,6 +13,8 @@
 body{margin:0;background:#f7f7f9}
 a{color:#d92d20}a:hover{color:#b42318}
 button{font-family:inherit;cursor:pointer}
+@keyframes pra-pulse{0%,100%{opacity:.4}50%{opacity:1}}
+.pra-pulse{animation:pra-pulse 1.2s ease-in-out infinite}
 </style>
 </helmet>
 <div style="font-family: Inter, sans-serif; color: #1d2433; background: #f7f7f9; min-height: 100vh">
@@ -73,10 +75,16 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 <span style="font-size: 13px; color: #667085">Not asked yet</span>
 </div>
 </sc-if>
+<sc-if value="{{s.running}}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid #fedf89; border-radius: 12px; padding: 12px 14px; background: #fffaeb; display: flex; flex-direction: column; gap: 4px; justify-content: center">
+<span style="font-size: 13px; font-weight: 700; color: #344054">{{s.name}}</span>
+<span class="pra-pulse" style="font-size: 15px; font-weight: 700; color: #93370d">Roasting…</span>
+</div>
+</sc-if>
 </sc-for>
 </div>
 <sc-if value="{{disagree}}" hint-placeholder-val="{{ false }}">
-<p style="margin: 0; font-size: 14px; line-height: 1.5; background: #fffaeb; border-radius: 10px; padding: 10px 12px; color: #7a2e0e"><b>Where they split:</b> GPT thinks the credentials problem can be fixed as a condition before engineering starts. Claude and Gemini think setup has to be redesigned first. Settle the credential model before anything else.</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; background: #fffaeb; border-radius: 10px; padding: 10px 12px; color: #7a2e0e"><b>Where they split:</b> {{splitText}}</p>
 </sc-if>
 </section>
 
@@ -89,8 +97,28 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 <button onClick="{{p.pick}}" style="height: 44px; padding: 0 18px; border-radius: 999px; border: 2px solid #d0d5dd; background: #fff; color: #344054; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px"><span style="width: 10px; height: 10px; border-radius: 999px; background: {{p.dot}}"></span>{{p.name}}</button>
 </sc-if>
 </sc-for>
+<sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{watchRunning}}" class="pra-pulse" style="height: 44px; padding: 0 18px; border-radius: 999px; border: 2px dashed #b54708; background: #fffaeb; color: #93370d; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px">{{runningName}} · roasting…</button>
+</sc-if>
 </nav>
 
+<sc-if value="{{watching}}" hint-placeholder-val="{{ false }}">
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 20px; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 18px; font-weight: 700">Getting {{runningName}}'s opinion…</div>
+<div style="font-size: 13px; color: #5b6475">Same text, same type, {{modeName}}. Claude's results stay one click away.</div>
+<div style="height: 8px; background: #eceef2; border-radius: 999px; overflow: hidden"><div style="width: 45%; height: 100%; background: #d92d20; border-radius: 999px"></div></div>
+<sc-for list="{{progressRows}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f1f4">
+<span style="width: 12px; height: 12px; border-radius: 999px; background: {{r.color}}; flex: 0 0 auto"></span>
+<span style="flex: 1; font-size: 15px; font-weight: 600">{{r.name}}</span>
+<sc-if value="{{r.done}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; font-weight: 600; color: #067647">✓ Done</span></sc-if>
+<sc-if value="{{r.busy}}" hint-placeholder-val="{{ true }}"><span class="pra-pulse" style="font-size: 14px; font-weight: 600; color: #93370d">Thinking…</span></sc-if>
+<sc-if value="{{r.wait}}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; font-weight: 600; color: #667085">Waiting for critics</span></sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+<sc-if value="{{notWatching}}" hint-placeholder-val="{{ true }}">
 <div style="background: #fff; border: 1px solid #e4e7ec; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
 <div style="display: flex; gap: 4px; background: #eceef2; padding: 4px; border-radius: 12px; align-self: flex-start">
 <span style="height: 36px; padding: 0 16px; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.12); font-size: 14px; font-weight: 600; display: flex; align-items: center">Verdict</span>
@@ -123,6 +151,7 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 </sc-for>
 </div>
 </div>
+</sc-if>
 
 <section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
 <div style="flex: 1 1 260px">
@@ -135,6 +164,9 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 <sc-if value="{{showGemini}}" hint-placeholder-val="{{ true }}">
 <button onClick="{{addGemini}}" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #d0d5dd; background: #fff; color: #1d2433; font-size: 14px; font-weight: 700">{{geminiLabel}}</button>
 </sc-if>
+<sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+<span class="pra-pulse" style="font-size: 14px; font-weight: 600; color: #93370d">Asking {{runningName}}…</span>
+</sc-if>
 <sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
 <span style="font-size: 14px; font-weight: 600; color: #067647">All three opinions are in.</span>
 <button onClick="{{reset}}" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #d0d5dd; background: #fff; font-size: 14px; font-weight: 600">Start over</button>
@@ -144,9 +176,20 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1560}}'>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["first","asking","second","third","compare"],"default":"first"},"$preview":{"width":1280,"height":1400}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { added: ['claude'], active: 'claude', deep: false }; }
+  constructor(p) {
+    super(p);
+    const starts = {
+      first: { added: ['claude'], active: 'claude', running: null },
+      asking: { added: ['claude'], active: 'claude', running: 'gpt' },
+      second: { added: ['claude', 'gpt'], active: 'gpt', running: null },
+      third: { added: ['claude', 'gpt', 'gemini'], active: 'gemini', running: null },
+      compare: { added: ['claude', 'gpt', 'gemini'], active: 'claude', running: null }
+    };
+    this.state = { ...(starts[this.props.step] || starts.first), deep: false };
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
   renderVals() {
     const V = {
       'Rework': { bg: '#fef3f2', border: '#fecdca', fg: '#b42318' },
@@ -173,20 +216,27 @@ class Component extends DCLogic {
     const order = ['claude','gpt','gemini'];
     const added = this.state.added;
     const has = (id) => added.includes(id);
-    const add = (id) => () => this.setState({ added: [...added, id], active: id });
+    const running = this.state.running;
+    const watching = !!running && this.state.watching !== false;
+    const add = (id) => () => {
+      this.setState({ running: id, watching: true });
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.setState((st) => ({ added: [...st.added, id], active: id, running: null })), 2400);
+    };
     const strip = order.map((id) => {
       const m = M[id];
-      return { name: m.name, verdict: m.verdict, gist: m.gist, bg: V[m.verdict].bg, fg: V[m.verdict].fg, added: has(id), missing: !has(id) };
+      return { name: m.name, verdict: m.verdict, gist: m.gist, bg: V[m.verdict].bg, fg: V[m.verdict].fg, added: has(id), running: running === id, missing: !has(id) && running !== id };
     });
     const verdicts = added.map((id) => M[id].verdict);
     const counts = {};
     verdicts.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
     const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
     const n = added.length;
-    const summary = n === 1 ? 'Only one opinion so far' : (counts[top] === n ? 'All ' + n + ' say ' + top : counts[top] + ' of ' + n + ' say ' + top);
+    const tie = n > 1 && Object.values(counts).every((c) => c === counts[top]) && Object.keys(counts).length > 1;
+    const summary = tie ? 'Split: ' + Object.keys(counts).join(' vs ') : n === 1 ? 'Only one opinion so far' : (counts[top] === n ? 'All ' + n + ' say ' + top : counts[top] + ' of ' + n + ' say ' + top);
     const cur0 = M[this.state.active];
     const cur = { ...cur0, ...V[cur0.verdict], fixes: cur0.fixes.map((text, i) => ({ n: i + 1, text })) };
-    const pills = added.map((id) => ({ name: M[id].name, dot: V[M[id].verdict].fg, active: id === this.state.active, inactive: id !== this.state.active, pick: () => this.setState({ active: id }) }));
+    const pills = added.map((id) => ({ name: M[id].name, dot: V[M[id].verdict].fg, active: id === this.state.active && !watching, inactive: !(id === this.state.active && !watching), pick: () => this.setState({ active: id, watching: false }) }));
     const deep = this.state.deep;
     return {
       deep, quick: !deep,
@@ -194,12 +244,17 @@ class Component extends DCLogic {
       modeHint: deep ? 'Deep roast: each critic reviews on its own, then The Referee decides.' : 'Quick roast: four critics in one pass.',
       modeName: deep ? 'deep roast' : 'quick roast',
       opinionCost: deep ? 'deep roast · 5 calls · about 20 seconds' : 'quick roast · 1 call · about 10 seconds',
+      splitText: has('gemini')
+        ? 'GPT thinks the credentials problem can be fixed as a condition before engineering starts. Claude and Gemini think setup has to be redesigned first. Settle the credential model before anything else.'
+        : 'GPT thinks the credentials problem can be fixed as a condition before engineering starts. Claude thinks setup has to be redesigned first. Settle the credential model before anything else.',
       strip, summary, cur, pills,
       disagree: Object.keys(counts).length > 1,
-      showGpt: !has('gpt'), showGemini: !has('gemini'), allDone: n === 3,
+      running: !!running, watching, notWatching: !watching, watchRunning: () => this.setState({ watching: true }), runningName: running ? M[running].name : '',
+      progressRows: [['The Skeptical Buyer','#067647','done'],['The 3 AM Engineer','#1d4ed8','done'],['The Impatient User','#6d28d9','busy'],['The Gatekeeper','#b42318','busy'],['The Referee','#1d2433', deep ? 'wait' : 'busy']].map(([name, color, st]) => ({ name, color, done: st === 'done', busy: st === 'busy', wait: st === 'wait' })),
+      showGpt: !has('gpt') && !running, showGemini: !has('gemini') && !running, allDone: n === 3,
       geminiLabel: has('gpt') ? 'Third opinion: Gemini' : 'Another opinion: Gemini',
       addGpt: add('gpt'), addGemini: add('gemini'),
-      reset: () => this.setState({ added: ['claude'], active: 'claude', deep })
+      reset: () => { clearTimeout(this.timer); this.setState({ added: ['claude'], active: 'claude', running: null, deep }); }
     };
   }
 }
