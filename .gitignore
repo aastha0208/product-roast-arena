@@ -1,5 +1,6 @@
 .env
 runs.jsonl
+consolidations.jsonl
 __pycache__/
 .pytest_cache/
 .venv/

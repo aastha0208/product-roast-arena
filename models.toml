@@ -8,6 +8,10 @@
 # and OPENROUTER_API_KEY is set.
 # To offer another model, add a block here: no code changes needed.
 
+# Which model consolidates findings across models (one of the ids below). It sees the
+# opinions as A, B and C, so it can't tell which one is its own.
+judge = "claude"
+
 [[model]]
 id = "claude"
 name = "Claude"

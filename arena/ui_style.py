@@ -159,6 +159,40 @@ header[data-testid="stHeader"] { display: none; }
 .pra-lock { font-size: 13px; color: #344054; background: #f2f4f7; border-radius: 9px; padding: 8px 12px; }
 /* Empty slots take no space. */
 .st-key-slot_loaded:not(:has(.stElementContainer)), .st-key-slot_own_type:not(:has(.stElementContainer)) { display: none; }
+/* Consolidated findings */
+.pra-cons { background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 18px; margin-top: 4px; }
+.pra-chead { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.pra-cbig { font-size: 21px; font-weight: 800; margin: 4px 0; color: #1d2433; }
+.pra-cnote { font-size: 13px; color: #667085; }
+.pra-cchips { display: flex; gap: 8px; flex-wrap: wrap; }
+.pra-cchip { border-radius: 999px; padding: 5px 11px; font-size: 13px; font-weight: 700; }
+.pra-cwarn { background: #fffaeb; color: #7a2e0e; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.pra-ctitle { font-size: 14px; font-weight: 700; color: #1d2433; margin-bottom: -10px; }
+.pra-grid { border: 1px solid #e4e7ec; border-radius: 10px; overflow: hidden; font-size: 13px; }
+.pra-grow { display: grid; border-bottom: 1px solid #f0f1f4; align-items: center; }
+.pra-grow > span { padding: 7px 12px; display: flex; align-items: center; gap: 6px; color: #344054; }
+.pra-grow > span em { color: #98a2b3; font-style: normal; }
+.pra-grow i { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+.pra-grow .pra-gap { color: #98a2b3; }
+.pra-ghead { background: #f9fafb; font-weight: 600; }
+.pra-ghead > span { color: #475467; }
+.pra-csec { display: flex; flex-direction: column; gap: 8px; }
+.pra-csec-head { display: flex; align-items: center; gap: 10px; }
+.pra-csec-head i { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+.pra-csec-head b { font-size: 16px; color: #1d2433; }
+.pra-csec-head span { font-size: 13px; color: #667085; }
+.pra-citem { border: 1px solid #e4e7ec; border-left: 4px solid; border-radius: 10px; padding: 11px 14px; display: flex; flex-direction: column; gap: 7px; }
+.pra-ctext { font-size: 15px; font-weight: 600; line-height: 1.45; color: #1d2433; }
+.pra-cquote { font-size: 13px; color: #475467; font-style: italic; border-left: 2px solid #d0d5dd; padding-left: 10px; }
+.pra-cites { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.pra-cites code { font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 7px; background: #f2f4f7; color: #344054; }
+.pra-missed { font-size: 12px; color: #b54708; font-weight: 600; margin-left: 4px; }
+.pra-csides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pra-cside { background: #f9fafb; border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #344054; }
+.pra-csettle { font-size: 13px; color: #344054; }
+.pra-cnext { background: #1d2433; color: #fff; border-radius: 14px; padding: 15px 18px; }
+.pra-cnext div { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fda29b; }
+.pra-cnext p { margin: 6px 0 0; font-size: 16px; line-height: 1.5; color: #fff; }
 </style>
 """
 

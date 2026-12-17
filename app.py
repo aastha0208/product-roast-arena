@@ -14,10 +14,11 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from arena.artifacts import derive_name, load_custom_types, save_custom_type
+from arena import consolidate as cons
 from arena import history as hist
 from arena import opinions as op
 from arena.llm import model_label
-from arena.models import client_for, display_name, id_for, load_models
+from arena.models import client_for, display_name, id_for, load_judge, load_models
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import all_runs, append_run, local_time, runs_for
@@ -39,6 +40,7 @@ from arena.ui_style import (
 
 MODELS = load_models()
 BY_ID = {m.id: m for m in MODELS}
+JUDGE = load_judge(MODELS)
 
 load_dotenv()
 st.set_page_config(page_title="Product Roast Arena", page_icon="🔥", layout="wide")
@@ -55,6 +57,10 @@ DEEP_HELP = (
 
 def html(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
+
+
+def ask_to_consolidate() -> None:
+    st.session_state["consolidate_now"] = True
 
 
 # --- Header and input ----------------------------------------------------------
@@ -324,6 +330,90 @@ def show_opinion(mid: str, entry: dict, model_name: str) -> None:
             st.code(report, language="markdown", wrap_lines=True)
 
 
+# --- Consolidate findings -------------------------------------------------------------
+SECTION_STYLE = {"all": ("#b42318", "Strongest signal: fix these first."),
+                 "some": ("#dc6803", "Likely real. Check why the others missed it."),
+                 "one": ("#1d4ed8", "Raised by one model only. Easy to miss, and often the most valuable.")}
+NUMBER_WORDS = {2: "Two", 3: "Three", 4: "Four", 5: "Five"}
+
+
+def model_name(mid: str) -> str:
+    return BY_ID[mid].name if mid in BY_ID else mid
+
+
+def section_title(section: str, total: int) -> str:
+    if section == "one":
+        return "Unique catches"
+    if section == "all":
+        return "Both raised" if total == 2 else f"All {NUMBER_WORDS.get(total, total).lower()} raised"
+    return "Some raised" if total > 3 else "Two raised"
+
+
+def consolidation_html(c: cons.Consolidation) -> str:
+    total = len(c.run_ids)
+    models = list(c.run_ids)
+    chips = [(c.count("all"), "shared by all", "shared by all", "#fef3f2", "#b42318"),
+             (c.count("some"), "shared by some", "shared by some", "#fff6ed", "#c4320a"),
+             (c.count("one"), "unique catch", "unique catches", "#eff4ff", "#1d4ed8"),
+             (len(c.disagreements), "disagreement", "disagreements", "#f4f3ff", "#5925dc")]
+    chip_html = "".join(f'<span class="pra-cchip" style="background:{bg};color:{fg}">{n} {escape(one if n == 1 else many)}</span>'
+                        for n, one, many, bg, fg in chips if n)
+    head = "".join(f"<span>{escape(model_name(m))}</span>" for m in models)
+    rows = []
+    for row in c.grid:
+        cells = "".join(
+            f'<span class="{"pra-gap" if not row.counts.get(m) else ""}"><i style="background:'
+            f'{"#e4e7ec" if not row.counts.get(m) else "#d92d20" if row.counts[m] > 1 else "#f97066"}"></i>'
+            f'{"nothing" if not row.counts.get(m) else str(row.counts[m]) + (" finding" if row.counts[m] == 1 else " findings")}</span>'
+            for m in models)
+        rows.append(f'<div class="pra-grow" style="grid-template-columns:1.6fr repeat({total},1fr)">'
+                    f'<span><em>{escape(row.critic)} · </em>{escape(row.area)}</span>{cells}</div>')
+    grid = (f'<div class="pra-ctitle">Where they looked</div><div class="pra-grid">'
+            f'<div class="pra-grow pra-ghead" style="grid-template-columns:1.6fr repeat({total},1fr)"><span>Critic · area</span>{head}</div>'
+            f'{"".join(rows)}</div><div class="pra-cnote">Counts findings per area. A gap means that model raised '
+            "nothing there, not that the area is fine.</div>")
+    sections = []
+    for section in ("all", "some", "one"):
+        items = [i for i in c.issues if i.section == section]
+        if not items:
+            continue
+        color, note = SECTION_STYLE[section]
+        cards = []
+        for i in items:
+            cites = "".join(f'<code>{escape(model_name(x.model))} {escape(x.finding_id)}</code>' for x in i.cites)
+            missed = [model_name(m) for m in models if m not in i.models]
+            missed_html = (f'<span class="pra-missed">Not raised by {escape(" or ".join(missed))}</span>'
+                           if section == "some" and missed else "")
+            quote = f'<div class="pra-cquote">“{escape(i.quote)}”</div>' if i.quote else ""
+            cards.append(f'<div class="pra-citem" style="border-left-color:{color}"><div class="pra-ctext">{escape(i.summary)}</div>'
+                         f'{quote}<div class="pra-cites">{cites}{missed_html}</div></div>')
+        sections.append(f'<div class="pra-csec"><div class="pra-csec-head"><i style="background:{color}"></i>'
+                        f'<b>{section_title(section, total)}</b><span>{note}</span></div>{"".join(cards)}</div>')
+    if c.disagreements:
+        cards = []
+        for d in c.disagreements:
+            sides = "".join(f'<div class="pra-cside"><b>{escape(model_name(x.model))} ({escape(x.finding_id)}):</b> '
+                            f'{escape(x.says)}</div>' for x in d.sides)
+            cards.append(f'<div class="pra-citem" style="border-left-color:#7a5af8"><div class="pra-ctext">{escape(d.question)}</div>'
+                         f'<div class="pra-csides">{sides}</div><div class="pra-csettle"><b>To settle it:</b> {escape(d.settle)}</div></div>')
+        sections.append('<div class="pra-csec"><div class="pra-csec-head"><i style="background:#7a5af8"></i>'
+                        '<b>Where they disagree</b><span>Both sides kept. Nothing is decided for you.</span></div>'
+                        f'{"".join(cards)}</div>')
+    warnings = "".join(f'<div class="pra-cwarn">⚠ {escape(w)}</div>' for w in c.warnings)
+    issues = len(c.issues)
+    return (f'<div class="pra-cons"><div class="pra-chead"><div><div class="pra-label">All findings consolidated</div>'
+            f'<div class="pra-cbig">{c.finding_count} findings from {total} models → {issues} '
+            f'{"issue" if issues == 1 else "issues"} to cover</div>'
+            f'<div class="pra-cnote">Written by {escape(model_label(c.judge_model))} with the models hidden as letters. '
+            f'Every citation was checked against the original findings.</div></div><div class="pra-cchips">{chip_html}</div></div>'
+            f'{warnings}{grid}{"".join(sections)}'
+            f'<div class="pra-cnext"><div>Combined next move</div><p>{escape(c.next_move)}</p></div></div>')
+
+
+cons_target = None  # (runs, run_ids) to consolidate at the end of the script, when asked
+
+
+
 running = picked if run_clicked else None
 shown = {} if (run_clicked and edited) else opinions  # a fresh start hides the old opinions
 if shown or running:
@@ -332,6 +422,22 @@ if shown or running:
         html(strip_html([(m.name, None if m.id == running else shown[m.id]["run"])
                           for m in MODELS if m.id in shown or m.id == running]))
         ids = [m.id for m in MODELS if m.id in shown]
+        with st.container(key="slot_consolidate"):
+            if len(ids) >= 2 and not running and not edited:
+                run_ids = {mid: shown[mid]["run_id"] for mid in ids}
+                saved = cons.find(run_ids)
+                if saved:
+                    html(consolidation_html(saved))
+                else:
+                    with st.container(horizontal=True, vertical_alignment="center", key="cons_row"):
+                        st.button("Consolidate findings", key="consolidate", disabled=not JUDGE.available(),
+                                  on_click=ask_to_consolidate)
+                        st.caption(f"One list of everything the {len(ids)} models found: shared issues, unique catches and "
+                                   f"disagreements. 1 extra call with {JUDGE.name}, about 20 seconds.")
+                    if err := ss.pop("cons_error", None):
+                        st.error(f"Consolidating did not work: {err}")
+                    cons_box = st.empty()
+                    cons_target = ({mid: shown[mid]["run"] for mid in ids}, run_ids)
         if ids:
             active = ss.get("active") if ss.get("active") in ids else ids[0]
             with st.container(key="models"):
@@ -556,6 +662,19 @@ if history:
 
 
 # --- Run, with live progress (last, so everything above stays on screen meanwhile) ---
+if ss.pop("consolidate_now", None) and cons_target and not run_clicked:
+    runs_to_join, ids_to_join = cons_target
+    cons_box.markdown(progress_html(f"Consolidating {len(runs_to_join)} opinions…",
+                                    "The models are hidden as letters, so the judge can't tell which is its own.",
+                                    [("referee", f"{JUDGE.name} groups the findings", "busy")]),
+                      unsafe_allow_html=True)
+    try:
+        result = cons.consolidate(client_for(JUDGE), JUDGE.model_id, runs_to_join, ids_to_join)
+        cons.save(result)
+    except Exception as e:  # shown above the button after the rerun
+        ss["cons_error"] = f"{type(e).__name__}: {e}"
+    st.rerun()
+
 if run_clicked:
     context = Context(evidence=None if evidence == NOT_SET else evidence, priority_fit=None if fit == NOT_SET else fit)
     name = derive_name(artifact_text, fallback=artifact_type)

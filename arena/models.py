@@ -104,3 +104,10 @@ def id_for(model_id: str, models: list[ModelChoice]) -> str | None:
         if any(name.startswith(prefix) for prefix in FAMILY[m.provider]):
             return m.id
     return None
+
+
+def load_judge(models: list[ModelChoice], path: Path = MODELS_FILE) -> ModelChoice:
+    """The model that consolidates findings: 'judge' in models.toml, else the first model."""
+    with path.open("rb") as f:
+        wanted = tomllib.load(f).get("judge", "")
+    return next((m for m in models if m.id == wanted), models[0])
