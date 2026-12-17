@@ -259,7 +259,8 @@ class Component extends DCLogic {
       disagree: Object.keys(counts).length > 1,
       running: !!running, watching, notWatching: !watching, watchRunning: () => this.setState({ watching: true }), runningName: running ? M[running].name : '',
       progressRows: [['The Skeptical Buyer','#067647','done'],['The 3 AM Engineer','#1d4ed8','done'],['The Impatient User','#6d28d9','busy'],['The Gatekeeper','#b42318','busy'],['The Referee','#1d2433', deep ? 'wait' : 'busy']].map(([name, color, st]) => ({ name, color, done: st === 'done', busy: st === 'busy', wait: st === 'wait' })),
-      choices: order.map((id) => ({ id, label: M[id].name + (has(id) && !edited ? ' · answered' : '') })),
+      choices: [...order.filter((id) => edited || !has(id)), ...order.filter((id) => !edited && has(id))]
+        .map((id) => ({ id, label: (!edited && has(id) ? '✓ ' : '') + M[id].name })),
       model, edited, goLabel, stale: edited ? 0.5 : 1,
       showHint: added.length > 0 && !edited && !running && has(model) && order.some((id) => !has(id)),
       pickModel: (e) => this.setState({ model: e.target.value }),
