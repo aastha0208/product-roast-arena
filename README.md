@@ -18,14 +18,14 @@ https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
 
 V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison.
 
-V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the roast button, and each model's review opens in its own tab, with a strip showing where the verdicts agree and where they split. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
+V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the roast button, and each model's review opens in its own tab, with a strip showing where the verdicts agree and where they split. **Consolidate findings** then turns all the opinions into one short page with a checklist that follows your spec across versions, and **All runs** keeps every roast so you can compare versions or reload a past text. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
 
 ## Roadmap
 
 | Phase | What it adds | Status |
 | --- | --- | --- |
 | **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history ([spec](docs/v1/spec.md)) | ✅ Shipped (`v1.0`) |
-| **V1.1** | More opinions: the same roast on GPT and Gemini, picked from a Model dropdown, one tab per model, with a strip showing where the verdicts agree ([spec](docs/v1.1/spec.md)) | Built, testing with real models |
+| **V1.1** | More opinions on GPT and Gemini, consolidated findings with a checklist, and run history ([spec](docs/v1.1/spec.md)) | Built, testing with real models |
 | **V1.2** | Side-by-side comparison of opinions, findings matched by critic and category | Planned |
 | **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, re-roast a revised spec, team rubrics, Jira, Confluence and GitHub integration | Ideas |
 
@@ -39,7 +39,7 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | `docs/v1/prototypes/03-v1-with-experiment/` | V1 direction: one simple user view, plus an experiment panel comparing Panel and Single prompt modes |
 | `docs/v1/prototypes/04-visual-refresh/` | The shipped look: critic colours and roast lines, verdict banner, scorecard, tabs, live progress |
 | `docs/v1/experiments/` | Real reports from the Panel vs Single prompt experiment |
-| `docs/v1.1/spec.md` | V1.1 spec (draft): second and third opinions on GPT and Gemini, with an agreement strip |
+| `docs/v1.1/spec.md` | V1.1 spec: more opinions, run history, Get another opinion and Consolidate findings |
 | `docs/media/` | Demo GIF and video |
 | `app.py`, `arena/` | The Streamlit app and the review engine: critics, The Referee, rules, run log, report |
 | `personas/`, `prompts/` | Each critic's prompt and categories, and The Referee's instructions |
