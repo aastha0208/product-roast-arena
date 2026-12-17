@@ -135,3 +135,17 @@ def test_other_models_need_the_openrouter_key(monkeypatch, tmp_path):
     model_box(at).set_value("gpt").run()
     assert at.button[0].disabled
     assert any("OPENROUTER_API_KEY" in i.value for i in at.info)
+
+
+def test_clicking_a_critic_tile_opens_that_critic_in_the_critics_tab(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("arena.llm.client_from_env", lambda: OneCallClient([single_reply("Rework")]))
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    at.text_area[0].input(ARTIFACT).run()
+    at.button[0].click().run()
+    at.button(key="tilebtn_claude_gatekeeper").click().run()
+    assert not at.exception
+    assert at.session_state["inner_claude"] == "Critics"
+    cards = [m.value for m in at.markdown if 'class="pra-card' in m.value]
+    assert "pra-focus" in cards[0] and "The Gatekeeper" in cards[0]  # the clicked critic comes first

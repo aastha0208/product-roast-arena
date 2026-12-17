@@ -194,14 +194,14 @@ def details_html(run: ReviewRun) -> str:
             f'<div><span class="pra-label">Must answer</span><p>{escape(v.unanswered_question)}</p></div>{merged}{rules}</div>')
 
 
-def critic_html(c) -> str:
+def critic_html(c, focused: bool = False) -> str:
     color, tint = persona_style(c.persona_id)
     if c.status != "ok":
         return (f'<div class="pra-card" style="border-top-color:{color}"><div class="pra-card-name">{escape(c.persona_id)}</div>'
                 f'<div class="pra-must">Did not answer: {escape(c.error or "unknown error")}</div></div>')
     r = c.review
     parts = [
-        f'<div class="pra-card" style="border-top-color:{color}"><div class="pra-card-head">'
+        f'<div class="pra-card{" pra-focus" if focused else ""}" style="border-top-color:{color}"><div class="pra-card-head">'
         f'<div class="pra-avatar" style="background:{tint}">{icon(c.persona_id)}</div>'
         f'<div style="flex:1;min-width:0"><div class="pra-card-name">{escape(r.persona_name)}</div>'
         f'<div class="pra-role">{escape(r.role)}</div></div>{severity_pill(r.severity)}</div>'
@@ -249,24 +249,54 @@ def strip_html(shown: dict, running: str | None) -> str:
             f'<b>{escape(op.agreement_summary(verdicts))}</b></div><div class="pra-ops">{"".join(cards)}</div>{note_html}</div>')
 
 
+TILE_COLOR = {"buyer": "green", "engineer": "blue", "user": "violet", "gatekeeper": "red"}
+SEVERITY_BADGE = {"Critical": "red", "Major": "orange", "Minor": "blue", "No material concern": "green"}
+
+
+def open_critic(mid: str, persona_id: str) -> None:
+    """A tile click: open this model's Critics tab with that critic first."""
+    st.session_state[f"inner_{mid}"] = "Critics"
+    st.session_state["focus"] = (mid, persona_id)
+
+
+def scorecard_tiles(mid: str, run: ReviewRun) -> None:
+    """Four clickable tiles, one per critic."""
+    for col, c in zip(st.columns(len(run.critics)), run.critics):
+        color = TILE_COLOR.get(c.persona_id, "gray")
+        if c.status == "ok":
+            r = c.review
+            n = len(r.findings)
+            badge = SEVERITY_BADGE.get(r.severity, "gray")
+            label = (f":{color}[**{r.persona_name}**]  \n:{badge}-background[{r.severity}]  \n"
+                     f"{n} finding{'' if n == 1 else 's'} · See details →")
+        else:
+            label = f":{color}[**{load_persona(c.persona_id).name}**]  \nDid not answer  \nSee details →"
+        with col.container(key=f"tile_{mid}_{c.persona_id}"):
+            st.button(label, key=f"tilebtn_{mid}_{c.persona_id}", on_click=open_critic, args=(mid, c.persona_id),
+                      width="stretch", help="Open this critic's findings")
+
+
 def show_opinion(mid: str, entry: dict) -> None:
     """One model's results: the same Verdict, Critics and Report views as V1."""
     run, name, model, seconds, run_id = entry["run"], entry["name"], entry["model"], entry["seconds"], entry["run_id"]
     model_name = BY_ID[mid].name
     with st.container(key=f"view_{mid}"):
-        tab_verdict, tab_critics, tab_report = st.tabs(["Verdict", "Critics", "Report"])
+        tab_verdict, tab_critics, tab_report = st.tabs(["Verdict", "Critics", "Report"], key=f"inner_{mid}", on_change="rerun")
         with tab_verdict:
             html(verdict_html(run, run_id, model_name))
-            html(scorecard_html(run))
+            scorecard_tiles(mid, run)
             html(details_html(run))
             ok = sum(c.status == "ok" for c in run.critics)
             st.caption(f"{ok} of {len(run.critics)} critics answered in {seconds:.0f}s · reviewed by {model_name} "
                        f"({model_label(model)}) · findings are AI-generated, check before acting")
         with tab_critics:
             cols = st.columns(2)
-            for i, c in enumerate(run.critics):
+            focus = st.session_state.get("focus")
+            first = focus[1] if focus and focus[0] == mid else None
+            ordered = sorted(run.critics, key=lambda c: c.persona_id != first)  # the clicked critic first
+            for i, c in enumerate(ordered):
                 with cols[i % 2]:
-                    html(critic_html(c))
+                    html(critic_html(c, focused=c.persona_id == first))
         with tab_report:
             report = to_markdown(run, name, model, run_id)
             st.download_button("Download report", report, key=f"dl_{mid}",
