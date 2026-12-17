@@ -1,8 +1,8 @@
 # Product Roast Arena: V1.1 spec
 
-**More opinions.** Roast the same text with other models (GPT and Gemini at launch), see each model's review in its own tab, and see at a glance where the verdicts agree.
+**More opinions.** Roast the same text with other models (GPT and Gemini at launch), see each model's review in its own tab, and see at a glance where the verdicts agree. Then consolidate everything the models found into one short page, keep a history of every roast, and track which fixes landed in the next version.
 
-Status: ready to build. Everything not covered here works as in the [V1 spec](../v1/spec.md).
+Status: built, with tests. Testing with real models. Everything not covered here works as in the [V1 spec](../v1/spec.md).
 
 ## Why
 
@@ -12,10 +12,14 @@ Different models catch different problems and can disagree on whether something 
 
 | In V1.1 | Not in V1.1 |
 | --- | --- |
-| A Model dropdown in the input row (Claude, GPT, Gemini) | Side-by-side comparison of findings (V1.2) |
-| One tab (model pill) per model, each with the existing Verdict, Critics and Report views | Matching findings across models |
-| An agreement strip with a "Where they split" note | A different model per critic (Later) |
-| Each model on its maker's key (Anthropic, OpenAI, Google), with OpenRouter as an optional fallback | Open models such as Llama and Mistral (after testing) |
+| A Model dropdown in the input row (Claude, GPT, Gemini) | A combined report download (V1.2) |
+| One tab (model pill) per model, each with the existing Verdict, Critics and Report views | A different model per critic (Later) |
+| An agreement strip with a "Where they split" note | Open models such as Llama and Mistral (after testing) |
+| Each model on its maker's key (Anthropic, OpenAI, Google), with OpenRouter as an optional fallback | Comparing different specs or types with each other |
+| **Run history:** All runs, opening and comparing past runs | |
+| **Get another opinion** on a past run | |
+| **Consolidate findings** across models, with a checklist that follows the spec | |
+| Critics name up to two strengths per roast | |
 
 ## How it works
 
@@ -37,6 +41,51 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 10. **Editing the text** shows a note: "You changed the text. The opinions below were for the previous text. They're still in your run history." Old opinions fade. The next click starts fresh with the new text.
 11. A model that fails shows "Did not answer" in the strip and its tab; the others still show.
 
+## Run history
+
+All runs sits at the bottom of the page, collapsed, with a count such as "All runs · 7 runs on 3 texts". It works even when nothing is pasted.
+
+1. **The table lists every roast, newest first:** date, name, type, run, model, mode, findings, verdict, time and Text ID. Runs with the same Text ID were on exactly the same text. **Download as CSV** saves the whole list.
+2. **Tick runs to open them** below the table, each as a pill with the usual Verdict, Critics and Report views.
+3. **Only runs of the same spec and type can be compared.** The first tick locks the table: other specs and types grey out, and a line says "Comparing runs of … (Specification)" with a **Clear** button. A different type is judged against a different bar, so it never counts as comparable. A run ticked outside the lock is unticked with the reason.
+4. **The comparison adapts to what is ticked:**
+   - **Same text:** "Do these runs agree?" with the agreement summary and where they split. The difference comes from the models or modes, not from edits.
+   - **Different versions:** "How did the verdict change?" Runs are grouped by version (V1, V2…) with an arrow between them, and a headline such as "Better: Rework → Proceed with conditions".
+   - **A mix:** grouped by version, each group with its own agreement line.
+5. A spec counts as the same when its **name** (first heading or line) and type match. Versions are numbered in the order their texts were first roasted.
+
+## Get another opinion on a past run
+
+1. **Get another opinion** sits next to Download as CSV and is enabled once a ticked run's text is known.
+2. Clicking it scrolls to the top with a note, for example "Loaded V2 of Scheduled audit-log export (Specification), with 2 earlier opinions."
+3. It restores the text, type and optional context, and the **latest opinion per model** on that exact text and type. Models already asked are ticked, unasked ones come first, and the button names the next one: "Get Gemini's opinion".
+4. If several versions are ticked, it loads the newest. The button label stays short; the line under it says which version.
+5. Runs saved before texts were kept show "This run was saved before texts were kept. Roast the same text once, and it can be reloaded."
+
+## Consolidate findings
+
+Once two or more models have roasted the same text and type, an invitation appears under the opinions (and in All runs, for ticked runs on one text): "See all 3 opinions as one list", with **Consolidate findings** and "1 call with Claude · about 20 seconds".
+
+**The view, top to bottom:**
+1. **A roast line** about what most models raised, in the app's voice.
+2. **A bottom line written by code**, so it always matches the lists: "Rework. 4 shared fixes and 2 open questions before engineering." On a tied vote it starts "Models split."
+3. **What's working:** strengths two or more models agree on, tagged "3 of 3".
+4. **If you fix only three things:** the top three fixes, chosen by code (raised by the most models, then severity), each with a tick box. **Show all N fixes** opens the rest; fixes only one model raised are labelled "Worth a look".
+5. **Open questions:** disagreements between models (both sides kept, never decided) and the questions critics asked, merged, each with who can answer it ("→ ask security").
+6. **Next move:** one or two sentences.
+7. **Sources on every line:** hover the ? next to a fix, or click any other line, for its quote from the spec and the findings it came from, such as `Claude SEC-1 · GPT SEC-2`.
+
+**A checklist that follows the spec.** Ticks are saved. When a newer version of the same spec and type is consolidated, the judge marks each earlier fix as landed or still open, citing the new findings that still raise it. The view then shows "Since V1: ✓ 3 of 4 fixes landed · 1 still open · 2 new", and tags fixes "still open" or "new".
+
+**How it stays neutral and short:**
+- One call to the **judge** model, set in `models.toml` (Claude by default). It sees the opinions as A, B and C in random order, and only their findings, strengths and questions: no names, roast lines, headlines or verdicts.
+- The judge groups findings that make the same point, never picks a winner, keeps every line to 12 words and avoids a list of filler words.
+- Code checks that every finding and strength is used exactly once, every cited ID exists, contradictions cite two reviewers, and lines are short. If not, the reply goes back once with the problems listed; if it still fails, the app repairs it (missing items listed on their own) and shows a warning.
+- Sections, the bottom line and the top three are worked out by code, never by the AI.
+- Results are saved, so reopening costs nothing. A new opinion makes the invitation come back.
+
+**Strengths.** Every critic names 0 to 2 real things the artifact gets right for its area, with a quote that is checked like a finding's. Never invented praise. Runs from before this change have none (prompt version v1.1).
+
 ## Models and keys
 
 - **At launch: Claude, GPT and Gemini.** Llama and Mistral come later, once they handle the JSON format reliably.
@@ -48,30 +97,37 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 
 - Extra opinions follow the Deep mode toggle: a quick roast is 1 call per model, a deep roast is 5.
 - Opinions run one at a time, when the user clicks. Nothing runs automatically.
+- Consolidate findings is one more call, with the judge model, about 20 seconds. A saved consolidation reopens for free.
 
 ## Data
 
-- No new structures: each opinion is a normal run in `runs.jsonl`, in the same review session as the first (same text).
+- Each opinion is a normal run in `runs.jsonl`, in the same review session as the first (same text). Each run now also keeps its text, so it can be reloaded.
+- `consolidations.jsonl` keeps each consolidation with the runs it was built from. `checklist.json` keeps ticked fixes. Both stay on the user's computer and are not committed.
 - Re-running a model shows the newest result; both runs stay in the log.
 - The "Your runs on this text" table gains a **Model** column.
 - The Report tab downloads one file per model; a combined report is V1.2.
 
 ## Acceptance criteria
 
-- [ ] The Model dropdown lists unasked models first and ticks answered ones.
-- [ ] The button label matches the four cases above.
-- [ ] A new model adds a pill; the same model replaces its result; edited text starts fresh with a note.
-- [ ] The agreement strip shows every model's verdict, handles ties, and counts agreement correctly.
-- [ ] One model failing never hides the others.
-- [ ] Without their keys, GPT and Gemini are marked and the button is disabled with a hint.
-- [ ] GPT and Gemini replies pass the same validation and rules as Claude's.
-- [ ] Tests cover all of the above with fake models.
+- [x] The Model dropdown lists unasked models first and ticks answered ones.
+- [x] The button label matches the four cases above.
+- [x] A new model adds a pill; the same model replaces its result; edited text starts fresh with a note.
+- [x] The agreement strip shows every model's verdict, handles ties, and counts agreement correctly.
+- [x] One model failing never hides the others.
+- [x] Without their keys, GPT and Gemini are marked and the button is disabled with a hint.
+- [ ] GPT and Gemini replies pass the same validation and rules as Claude's (needs live testing).
+- [x] All runs lists every run; ticking locks to one spec and type; the comparison adapts to same text, versions or a mix.
+- [x] Get another opinion restores the text, type, context and latest opinion per model.
+- [x] Consolidation uses every finding and strength exactly once, checks every citation, and decides sections by code.
+- [x] A newer version reports which earlier fixes landed and which are still open.
+- [x] Tests cover all of the above with fake models.
 
 ## Open questions
 
-- [ ] Should the strip also show how many findings each model raised per critic?
 - [ ] When do Llama and Mistral join the list, and what reliability bar must they meet?
+- [ ] How reliable is the "fixes landed" check on real edits? Measure it before relying on it.
+- [ ] Does the consolidation change with a different judge model? Try GPT or Gemini as judge on the same runs.
 
 ## Prototype
 
-[`prototypes/01-second-and-third-opinion/`](prototypes/01-second-and-third-opinion/): the clickable flow and a six-step user journey.
+[`prototypes/01-second-and-third-opinion/`](prototypes/01-second-and-third-opinion/): the clickable flow and user journey for more opinions, run history, Get another opinion, and Consolidate findings. See its [README](prototypes/README.md) for which board shows what.

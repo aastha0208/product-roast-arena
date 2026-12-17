@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>All runs: open and compare</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0;background:#f7f7f9}
+button{font-family:inherit;cursor:pointer}
+.pra-row:hover{background:#f9fafb}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #1d2433; background: #f7f7f9; min-height: 100vh">
+<div style="max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 18px">
+
+<sc-if value="{{loadedNote}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; background: #ecfdf3; border: 1px solid #abefc6; color: #05603a; border-radius: 12px; padding: 10px 14px; font-size: 14px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+<span>{{loadedNote}}</span>
+</div>
+</sc-if>
+
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.06); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; outline: {{inputOutline}}">
+<div style="display: flex; gap: 14px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600">What are you roasting?</span>
+<span style="height: 42px; min-width: 190px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 0 12px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: {{typeColor}}">{{inputType}}<span style="color: #98a2b3">▾</span></span>
+</div>
+</div>
+<span style="font-size: 13px; font-weight: 600">Paste it here</span>
+<div style="min-height: 96px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.55; color: {{textColor}}; white-space: pre-wrap">{{inputText}}</div>
+<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
+<span style="height: 44px; padding: 0 20px; border-radius: 10px; background: {{goBg}}; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center">{{goLabel}}</span>
+<span style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600"><span style="width: 40px; height: 22px; border-radius: 999px; background: #d0d5dd; position: relative; display: inline-block"><span style="position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: #fff"></span></span>Deep mode</span>
+<span style="font-size: 14px; font-weight: 600">Model</span>
+<div style="display: flex; flex-direction: column; border: 1px solid #d0d5dd; border-radius: 10px; overflow: hidden; min-width: 170px; background: #fff">
+<sc-for list="{{options}}" as="o" hint-placeholder-count="3">
+<span style="height: 34px; padding: 0 12px; display: flex; align-items: center; font-size: 14px; font-weight: {{o.weight}}; background: {{o.bg}}; color: {{o.color}}">{{o.label}}</span>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{hasRestored}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #eceef2; padding-top: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 12px; font-weight: 700; color: #5b6475; letter-spacing: .06em; text-transform: uppercase">Do the models agree?</span><b style="font-size: 14px">{{restoredSummary}}</b></div>
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+<sc-for list="{{restored}}" as="c" hint-placeholder-count="2">
+<div style="border: 1px solid #e4e7ec; border-radius: 12px; padding: 10px 12px; background: {{c.bg}}; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 12px; font-weight: 700; color: #344054">{{c.label}}</span>
+<span style="font-size: 15px; font-weight: 800; color: {{c.fg}}">{{c.verdict}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</section>
+
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.06); display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #eceef2">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#344054" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+<span style="font-size: 15px; font-weight: 600">All runs · 7 runs on 4 texts</span>
+</div>
+<div style="padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 13px; color: #5b6475">Everything you have roasted, newest first. Tick runs of the same spec and type to open and compare them below.</p>
+<sc-if value="{{locked}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #344054; background: #f2f4f7; border-radius: 9px; padding: 8px 12px">
+<span>Comparing runs of <b>{{lockedName}}</b> ({{lockedType}}). Runs of other specs or types are greyed out, because they can't be compared fairly.</span>
+<button onClick="{{clear}}" style="margin-left: auto; height: 30px; padding: 0 12px; border: 1px solid #d0d5dd; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 600">Clear</button>
+</div>
+</sc-if>
+<div style="border: 1px solid #e4e7ec; border-radius: 10px; overflow: hidden; font-size: 13px">
+<div style="display: grid; grid-template-columns: 44px 116px 1fr 112px 70px 76px 64px 170px 100px; background: #f9fafb; color: #475467; font-weight: 600; border-bottom: 1px solid #e4e7ec">
+<span style="padding: 10px 12px"></span><span style="padding: 10px 8px">Date</span><span style="padding: 10px 8px">Name</span><span style="padding: 10px 8px">Type</span><span style="padding: 10px 8px">Run</span><span style="padding: 10px 8px">Model</span><span style="padding: 10px 8px">Mode</span><span style="padding: 10px 8px">Verdict</span><span style="padding: 10px 8px">Text ID</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div class="pra-row" onClick="{{r.toggle}}" title="{{r.why}}" style="display: grid; grid-template-columns: 44px 116px 1fr 112px 70px 76px 64px 170px 100px; align-items: center; border-bottom: 1px solid #f0f1f4; cursor: {{r.cursor}}; background: {{r.bg}}; opacity: {{r.opacity}}">
+<span style="padding: 9px 12px; display: flex"><span style="width: 18px; height: 18px; border-radius: 5px; border: 2px solid {{r.boxBorder}}; background: {{r.boxBg}}; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center">{{r.tick}}</span></span>
+<span style="padding: 9px 8px; color: #475467">{{r.date}}</span>
+<span style="padding: 9px 8px; font-weight: 500">{{r.name}}</span>
+<span style="padding: 9px 8px; color: #475467">{{r.type}}</span>
+<span style="padding: 9px 8px; color: #475467">{{r.id}}</span>
+<span style="padding: 9px 8px">{{r.model}}</span>
+<span style="padding: 9px 8px">{{r.mode}}</span>
+<span style="padding: 9px 8px; font-weight: 600; color: {{r.fg}}">{{r.verdict}}</span>
+<span style="padding: 9px 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #667085">{{r.text}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<button onClick="{{reload}}" style="height: 38px; padding: 0 14px; border-radius: 9px; font-size: 14px; font-weight: 700; border: 1px solid {{reloadBorder}}; background: {{reloadBg}}; color: {{reloadColor}}; cursor: {{reloadCursor}}">{{reloadLabel}}</button>
+<button style="height: 38px; padding: 0 14px; border: 1px solid #d0d5dd; border-radius: 9px; background: #fff; font-size: 14px">Download as CSV</button>
+<span style="font-size: 13px; color: #667085">{{reloadHelp}}</span>
+</div>
+</div>
+</section>
+
+<sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; font-size: 14px; color: #667085; text-align: center; padding: 20px">Tick one or more runs above to open them.</p>
+</sc-if>
+
+<sc-if value="{{some}}" hint-placeholder-val="{{ true }}">
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
+<span style="font-size: 12px; font-weight: 700; color: #5b6475; letter-spacing: .06em; text-transform: uppercase">{{title}}</span>
+<span style="font-size: 15px; font-weight: 700; color: {{headlineColor}}">{{headline}}</span>
+</div>
+<div style="display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<sc-if value="{{g.arrow}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; color: #98a2b3; font-size: 22px; font-weight: 700; padding: 0 2px">→</div>
+</sc-if>
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px; border: {{g.frame}}; border-radius: 14px; padding: {{g.pad}}">
+<sc-if value="{{g.labelled}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap">
+<span style="font-size: 13px; font-weight: 700">{{g.label}}</span>
+<span style="font-size: 12px; font-weight: 600; color: #5b6475">{{g.summary}}</span>
+</div>
+</sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px">
+<sc-for list="{{g.cards}}" as="c" hint-placeholder-count="2">
+<div style="border: 1px solid #e4e7ec; border-radius: 12px; padding: 12px 14px; background: {{c.bg}}; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; font-weight: 700; color: #344054">{{c.label}}</span>
+<span style="font-size: 16px; font-weight: 800; color: {{c.fg}}">{{c.verdict}}</span>
+<span style="font-size: 13px; color: #475467; line-height: 1.4">{{c.gist}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{hasNote}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; font-size: 14px; line-height: 1.5; background: {{noteBg}}; border-radius: 10px; padding: 10px 12px; color: {{noteFg}}"><b>{{noteLead}}</b> {{note}}</p>
+</sc-if>
+</section>
+
+<nav style="display: flex; gap: 8px; flex-wrap: wrap" aria-label="Opened runs">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="2">
+<button onClick="{{p.pick}}" style="height: 42px; padding: 0 16px; border-radius: 999px; border: 2px solid {{p.border}}; background: {{p.bg}}; color: {{p.color}}; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px"><span style="width: 9px; height: 9px; border-radius: 999px; background: {{p.dot}}"></span>{{p.label}}</button>
+</sc-for>
+</nav>
+
+<div style="background: #fff; border: 1px solid #e4e7ec; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; gap: 4px; background: #eceef2; padding: 4px; border-radius: 12px; align-self: flex-start">
+<span style="height: 34px; padding: 0 16px; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.12); font-size: 14px; font-weight: 600; display: flex; align-items: center">Verdict</span>
+<span style="height: 34px; padding: 0 16px; font-size: 14px; font-weight: 600; color: #475467; display: flex; align-items: center">Critics</span>
+<span style="height: 34px; padding: 0 16px; font-size: 14px; font-weight: 600; color: #475467; display: flex; align-items: center">Report</span>
+</div>
+<div style="display: grid; grid-template-columns: 280px 1fr; gap: 28px; background: {{cur.bg}}; border: 1px solid {{cur.border}}; border-radius: 16px; padding: 24px 26px">
+<div>
+<div style="font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: {{cur.fg}}">Ready for engineering?</div>
+<div style="font-size: 40px; font-weight: 800; line-height: 1.05; margin-top: 8px; color: {{cur.fg}}">{{cur.verdict}}</div>
+<div style="font-size: 12px; margin-top: 10px; color: {{cur.fg}}">The Referee · {{cur.model}} · {{cur.mode}} roast · {{cur.id}} · {{cur.date}}</div>
+</div>
+<div style="font-size: 15px; line-height: 1.55">
+<p style="margin: 0"><b>Biggest tension:</b> {{cur.tension}}</p>
+<p style="margin: 14px 0 6px; font-weight: 700">Next move</p>
+<p style="margin: 0">{{cur.gist}}</p>
+</div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["same","versions","mix","none","reload","loaded","old"],"default":"same"},"$preview":{"width":1280,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const starts = { same: ['r-0001', 'r-0002'], versions: ['r-0001', 'r-0006'], mix: ['r-0001', 'r-0002', 'r-0005', 'r-0006'], none: [],
+      reload: ['r-0005', 'r-0006'], loaded: ['r-0005', 'r-0006'], old: ['r-0004'] };
+    this.state = { picked: starts[this.props.view] || starts.same, active: null, loaded: this.props.view === 'loaded' ? 's-b71c04e2' : null };
+  }
+  renderVals() {
+    const V = {
+      'Proceed': { bg: '#ecfdf3', border: '#abefc6', fg: '#067647', rank: 0 },
+      'Proceed with conditions': { bg: '#fffaeb', border: '#fedf89', fg: '#b54708', rank: 1 },
+      'Rework': { bg: '#fef3f2', border: '#fecdca', fg: '#b42318', rank: 2 }
+    };
+    const runs = [
+      { id: 'r-0007', date: '17 Dec 06:45', name: 'Scheduled audit-log export', type: 'Idea', text: 's-b71c04e2', model: 'Claude', mode: 'Quick', verdict: 'Proceed',
+        gist: 'Worth exploring. Confirm demand with two customers.', tension: 'Judged as an idea, so details like credentials are not expected yet.' },
+      { id: 'r-0006', date: '17 Dec 06:40', name: 'Scheduled audit-log export', type: 'Specification', text: 's-b71c04e2', model: 'Claude', mode: 'Deep', verdict: 'Proceed with conditions',
+        gist: 'Add failure alerts to the settings page, then build.', tension: 'The new role-based setup is safer, but admins still are not told when an export fails.' },
+      { id: 'r-0005', date: '17 Dec 06:38', name: 'Scheduled audit-log export', type: 'Specification', text: 's-b71c04e2', model: 'GPT', mode: 'Quick', verdict: 'Proceed',
+        gist: 'Ready to build. Track failed exports after launch.', tension: 'Minor: failure alerts could wait for a fast follow.' },
+      { id: 'r-0004', date: '16 Dec 21:12', name: 'Build, Pin or Bin', type: 'Specification', text: 's-3e90a1f7', model: 'Claude', mode: 'Deep', verdict: 'Rework',
+        gist: 'Pick one target user before writing more scope.', tension: 'The spec serves founders and PMs at once, and they want different things.' },
+      { id: 'r-0003', date: '16 Dec 21:05', name: 'Build, Pin or Bin', type: 'Specification', text: 's-3e90a1f7', model: 'Claude', mode: 'Quick', verdict: 'Proceed with conditions',
+        gist: 'Narrow the audience, then build the MVP.', tension: 'Scope is broad for a first version.' },
+      { id: 'r-0002', date: '16 Dec 20:10', name: 'Scheduled audit-log export', type: 'Specification', text: 's-ee4a1938', model: 'GPT', mode: 'Quick', verdict: 'Proceed with conditions',
+        gist: 'Swap pasted keys for a customer-granted role before build.', tension: 'Security wants a role-based connection, but the Buyer worries it slows setup.' },
+      { id: 'r-0001', date: '16 Dec 20:02', name: 'Scheduled audit-log export', type: 'Specification', text: 's-ee4a1938', model: 'Claude', mode: 'Quick', verdict: 'Rework',
+        gist: 'Redesign credentials and failure handling, then revise the spec.', tension: 'Pasted long-lived keys are the foundation of setup, and failures are silent.' }
+    ];
+    const picked = this.state.picked;
+    // Saved texts. Runs from before texts were kept have only a fingerprint (null here).
+    const TEXTS = {
+      's-ee4a1938': '## Scheduled audit-log export\nAdmins can schedule a daily or hourly export of audit logs to their own cloud storage.\nSetup: paste an access key and secret for the storage bucket.\nIf an export fails, it is retried at the next scheduled time.',
+      's-b71c04e2': '## Scheduled audit-log export\nAdmins can schedule a daily or hourly export of audit logs to their own cloud storage.\nSetup: the customer grants a limited role to our export service. A "Test connection" button checks it.\nIf an export fails, it is retried 3 times, then admins get an email.',
+      's-3e90a1f7': null
+    };
+    const first = picked.length ? runs.find((r) => r.id === picked[0]) : null;
+    const lockedName = first ? first.name : '', lockedType = first ? first.type : '';
+    const toggle = (id) => () => this.setState((st) => ({ picked: st.picked.includes(id) ? st.picked.filter((x) => x !== id) : [...st.picked, id], active: null }));
+    const rows = runs.map((r) => {
+      const on = picked.includes(r.id);
+      const otherSpec = !!first && r.name !== lockedName;
+      const otherType = !!first && !otherSpec && r.type !== lockedType;
+      const off = otherSpec || otherType;
+      return { ...r, fg: V[r.verdict].fg, toggle: off ? () => {} : toggle(r.id), tick: on ? '✓' : '', bg: on ? '#fff6f5' : off ? '#fafafa' : '#fff',
+        boxBg: on ? '#d92d20' : off ? '#f2f4f7' : '#fff', boxBorder: on ? '#d92d20' : off ? '#e4e7ec' : '#d0d5dd',
+        opacity: off ? 0.45 : 1, cursor: off ? 'not-allowed' : 'pointer',
+        why: otherType ? 'Roasted as ' + (r.type === 'Idea' ? 'an ' : 'a ') + r.type + ', so judged against a different bar. Click Clear to compare those instead.'
+          : otherSpec ? 'A different spec. Click Clear to compare its runs instead.' : '' };
+    });
+
+    // Opened runs, oldest first, grouped by exact text.
+    const open = runs.filter((r) => picked.includes(r.id)).reverse();
+    const textOrder = [];
+    open.forEach((r) => { if (!textOrder.includes(r.text)) textOrder.push(r.text); });
+    // Versions are numbered per spec name, in the order their texts were first roasted.
+    const allTexts = [...runs].reverse();
+    const versionOf = {};
+    const seen = {};
+    allTexts.forEach((r) => { if (!(r.text in versionOf)) { seen[r.name] = (seen[r.name] || 0) + 1; versionOf[r.text] = seen[r.name]; } });
+    const names = [...new Set(open.map((r) => r.name))];
+    const sameSpec = names.length === 1;
+    const oneText = textOrder.length === 1;
+
+    const tally = (list) => {
+      const counts = {};
+      list.forEach((r) => { counts[r.verdict] = (counts[r.verdict] || 0) + 1; });
+      const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || V[b].rank - V[a].rank);
+      const n = list.length;
+      const tie = keys.length > 1 && counts[keys[0]] === counts[keys[1]];
+      const summary = n === 1 ? '1 run' : tie ? 'Split: ' + keys.join(' vs ') : counts[keys[0]] === n ? 'All ' + n + ' say ' + keys[0] : counts[keys[0]] + ' of ' + n + ' say ' + keys[0];
+      return { counts, keys, top: keys[0], summary, split: keys.length > 1 };
+    };
+
+    const groups = textOrder.map((t, i) => {
+      const list = open.filter((r) => r.text === t);
+      const first = list[0];
+      const label = sameSpec ? 'Version ' + versionOf[t] + ' · ' + first.date.split(' ').slice(0, 2).join(' ') : first.name;
+      return {
+        label, labelled: !oneText, arrow: i > 0 && sameSpec, summary: tally(list).summary, tally: tally(list),
+        frame: oneText ? '0' : '1px solid #eceef2', pad: oneText ? '0' : '12px',
+        cards: list.map((r) => ({ label: oneText ? r.id + ' · ' + r.model + ' · ' + r.mode : r.model + ' · ' + r.mode + ' · ' + r.id, verdict: r.verdict, gist: r.gist, bg: V[r.verdict].bg, fg: V[r.verdict].fg }))
+      };
+    });
+
+    let title = '', headline = '', headlineColor = '#1d2433', note = '', noteLead = '', noteBg = '#fffaeb', noteFg = '#7a2e0e';
+    if (open.length && oneText) {
+      const t = tally(open);
+      title = 'Do these runs agree?';
+      headline = open.length === 1 ? 'Only one run open' : t.summary;
+      if (t.split) {
+        noteLead = 'Where they split:';
+        note = t.keys.map((v) => { const who = open.filter((r) => r.verdict === v).map((r) => r.model + ' (' + r.id + ')'); return who.join(' and ') + (who.length > 1 ? ' say ' : ' says ') + v + '.'; }).join(' ') +
+          ' Same text, so the difference comes from the models or modes, not from your edits.';
+      }
+    } else if (open.length && sameSpec) {
+      title = 'How did the verdict change?';
+      const firstTop = groups[0].tally.top, lastTop = groups[groups.length - 1].tally.top;
+      const d = V[lastTop].rank - V[firstTop].rank;
+      headline = (d < 0 ? 'Better: ' : d > 0 ? 'Worse: ' : 'No change: ') + firstTop + ' → ' + lastTop;
+      headlineColor = d < 0 ? '#067647' : d > 0 ? '#b42318' : '#1d2433';
+      noteBg = '#f2f4f7'; noteFg = '#344054';
+      noteLead = 'These are different versions of your text.';
+      note = d < 0 ? 'The verdict improved after your edits, so your fixes likely landed.' : d > 0 ? 'The verdict got worse after your edits. Open the latest version to see what the critics flagged.' : 'Your edits did not change the verdict. Check whether the top fixes were addressed.';
+      if (groups.some((g) => g.tally.split)) note += ' Models disagreed within a version, so the change is a rough signal.';
+    } else if (open.length) {
+      title = 'Side by side';
+      headline = names.length + ' different specs';
+      noteBg = '#f2f4f7'; noteFg = '#344054';
+      noteLead = 'These are different specs,';
+      note = 'so this is a side-by-side view, not a before-and-after.';
+    }
+
+    const cur0 = open.find((r) => r.id === this.state.active) || open[open.length - 1] || runs[0];
+    const pills = open.map((r) => {
+      const on = r.id === cur0.id;
+      const label = (sameSpec && !oneText ? 'V' + versionOf[r.text] + ' · ' : '') + r.model + ' · ' + r.mode + ' · ' + r.id;
+      return { label, dot: V[r.verdict].fg, pick: () => this.setState({ active: r.id }),
+        border: on ? '#1d2433' : '#d0d5dd', bg: on ? '#1d2433' : '#fff', color: on ? '#fff' : '#344054' };
+    });
+    // "Get another opinion": loads the newest ticked text, its type, and the latest opinion per model on it.
+    const newest = open[open.length - 1];
+    const canReload = !!newest && !!TEXTS[newest.text];
+    const versionsTicked = textOrder.length > 1;
+    const reloadLabel = !newest ? 'Get another opinion' : !canReload ? 'Get another opinion'
+      : versionsTicked && sameSpec ? 'Get another opinion on V' + versionOf[newest.text] : 'Get another opinion';
+    const reloadHelp = !newest ? 'Tick a run to reload its text.'
+      : !canReload ? 'This run was saved before texts were kept. Paste the text once to reload it.'
+      : versionsTicked ? 'Loads the newest version you ticked (V' + versionOf[newest.text] + ').' : '';
+    const loadedText = this.state.loaded;
+    const lr = loadedText ? runs.filter((r) => r.text === loadedText && r.type === 'Specification') : [];
+    const latestPer = {};
+    lr.forEach((r) => { if (!latestPer[r.model]) latestPer[r.model] = r; });  // runs are newest first
+    const restored = Object.values(latestPer).reverse();
+    const MODELS = ['Claude', 'GPT', 'Gemini'];
+    const unasked = MODELS.filter((m) => !latestPer[m]);
+    const order = loadedText ? [...unasked, ...MODELS.filter((m) => latestPer[m])] : MODELS;
+    const vals = restored.map((r) => r.verdict);
+    const counts = {}; vals.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
+    const keys = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    const restoredSummary = vals.length < 2 ? 'Only one opinion so far' : keys.length === 1 ? 'All ' + vals.length + ' say ' + keys[0]
+      : counts[keys[0]] === counts[keys[1]] ? 'Split: ' + keys.join(' vs ') : counts[keys[0]] + ' of ' + vals.length + ' say ' + keys[0];
+    const firstUnasked = unasked[0];
+
+    return {
+      reload: canReload ? () => this.setState({ loaded: newest.text }) : () => {},
+      reloadLabel, reloadHelp,
+      reloadBg: canReload ? '#1d2433' : '#f2f4f7', reloadColor: canReload ? '#fff' : '#98a2b3',
+      reloadBorder: canReload ? '#1d2433' : '#e4e7ec', reloadCursor: canReload ? 'pointer' : 'not-allowed',
+      loadedNote: loadedText ? 'Loaded V' + versionOf[loadedText] + ' of Scheduled audit-log export (Specification), with ' + restored.length +
+        ' earlier ' + (restored.length === 1 ? 'opinion' : 'opinions') + '. Pick a model to add another.' : '',
+      inputOutline: loadedText ? '3px solid #abefc6' : '0',
+      inputType: loadedText ? 'Specification' : 'Choose a type',
+      typeColor: loadedText ? '#1d2433' : '#98a2b3',
+      inputText: loadedText ? TEXTS[loadedText] : 'Paste your spec, idea or proposal…',
+      textColor: loadedText ? '#344054' : '#98a2b3',
+      goLabel: !loadedText ? 'Roast it' : firstUnasked ? 'Get ' + firstUnasked + "'s opinion" : 'Roast it again',
+      goBg: loadedText ? '#d92d20' : '#f3a59f',
+      options: order.map((m, i) => ({ label: (latestPer[m] ? '✓ ' : '') + m, bg: i === 0 ? '#fef3f2' : '#fff',
+        color: i === 0 ? '#b42318' : latestPer[m] ? '#475467' : '#1d2433', weight: i === 0 ? 700 : 500 })),
+      hasRestored: restored.length > 0,
+      restored: restored.map((r) => ({ label: r.model + ' · ' + r.mode + ' · ' + r.id, verdict: r.verdict, bg: V[r.verdict].bg, fg: V[r.verdict].fg })),
+      restoredSummary,
+      rows, groups, pills, title, headline, headlineColor,
+      locked: !!first, lockedName, lockedType, clear: () => this.setState({ picked: [], active: null }),
+      none: open.length === 0, some: open.length > 0,
+      hasNote: !!note, note, noteLead, noteBg, noteFg,
+      cur: { ...cur0, ...V[cur0.verdict], mode: cur0.mode.toLowerCase() }
+    };
+  }
+}
+</script>
+</body>
+</html>
