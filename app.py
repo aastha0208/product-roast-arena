@@ -499,7 +499,7 @@ if history:
         several = len({newest_first[i].get("session_id") for i in allowed}) > 1
         version_no = hist.version_numbers(history).get(newest.get("session_id")) if newest else None
         with st.container(horizontal=True, vertical_alignment="center", key="hist_buttons"):
-            st.button(f"Get another opinion on V{version_no}" if can_reload and several else "Get another opinion",
+            st.button("Get another opinion",
                       type="primary", key="hist_reload", disabled=not can_reload, width="content",
                       on_click=reload_text, args=(newest,) if newest else ())
             st.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
