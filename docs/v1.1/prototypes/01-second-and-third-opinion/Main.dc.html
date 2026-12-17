@@ -59,6 +59,9 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 </div>
 </div>
 <div style="font-size: 13px; color: #5b6475">{{costLine}}</div>
+<sc-if value="{{showHint}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: #344054; background: #eff4ff; border-radius: 10px; padding: 8px 12px; align-self: flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10M7 7l3-3M7 7l3 3M17 17H7M17 17l-3-3M17 17l-3 3"></path></svg><span><b>Want another opinion?</b> Pick another model in the list to compare.</span></div>
+</sc-if>
 <sc-if value="{{edited}}" hint-placeholder-val="{{ false }}">
 <p style="margin: 0; font-size: 14px; line-height: 1.5; background: #f2f4f7; border-radius: 10px; padding: 10px 12px; color: #344054">You changed the text. The opinions below were for the previous text. They're still in your run history.</p>
 </sc-if>
@@ -258,6 +261,7 @@ class Component extends DCLogic {
       progressRows: [['The Skeptical Buyer','#067647','done'],['The 3 AM Engineer','#1d4ed8','done'],['The Impatient User','#6d28d9','busy'],['The Gatekeeper','#b42318','busy'],['The Referee','#1d2433', deep ? 'wait' : 'busy']].map(([name, color, st]) => ({ name, color, done: st === 'done', busy: st === 'busy', wait: st === 'wait' })),
       choices: order.map((id) => ({ id, label: M[id].name + (has(id) && !edited ? ' · answered' : '') })),
       model, edited, goLabel, stale: edited ? 0.5 : 1,
+      showHint: added.length > 0 && !edited && !running && has(model) && order.some((id) => !has(id)),
       pickModel: (e) => this.setState({ model: e.target.value }),
       markEdited: () => this.setState({ edited: true }),
       go: () => { if (!running) add(model)(); },
