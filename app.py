@@ -110,7 +110,7 @@ with st.container(key="input"):
     c_label.markdown("**Model**")
     picked = c_model.selectbox(
         "Model", order, index=order.index(ss["picked"]) if ss["picked"] in order else 0, key=pick_key,
-        format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available()),
+        format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available(), BY_ID[i].needs),
         on_change=keep_pick, label_visibility="collapsed",
     )
     ss["picked"] = picked
@@ -124,19 +124,20 @@ with st.container(key="input"):
     if too_short and artifact_text:
         st.caption("Paste at least a few sentences so the critics have something to review.")
     else:
-        st.caption(op.cost_line(choice.name, deep, choice.provider == "openrouter", picked_answered))
+        st.caption(op.cost_line(choice.name, deep, None if choice.provider == "anthropic" else choice.via, picked_answered))
     if not choice.available():
         if choice.provider == "anthropic":
             st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
         else:
-            st.info(f"To ask {choice.name}, add OPENROUTER_API_KEY to your .env file (see .env.example), then restart the app.")
+            st.info(f"To ask {choice.name}, add {choice.key_name} to your .env file (see the README), then restart the app.")
     unasked = [m for m in MODELS if m.id not in answered]
     if op.show_hint(bool(opinions), edited, picked_answered, bool(unasked)):
         if any(m.available() for m in unasked):
             hint = "Pick another model in the list to compare."
-        else:  # nobody else can answer until the OpenRouter key is added
+        else:  # nobody else can answer until a key is added
+            keys = " or ".join(dict.fromkeys(m.needs for m in unasked))
             names = " and ".join(m.name for m in unasked)
-            hint = f"Add an OpenRouter key to compare with {names} (see the README)."
+            hint = f"Add your {keys} to compare with {names} (see the README)."
         html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
     if edited and not run_clicked:
         html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '

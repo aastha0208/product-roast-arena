@@ -1,7 +1,7 @@
 """The models a user can pick, read from models.toml.
 
-Claude talks to Anthropic directly. Every other model goes through OpenRouter,
-so one extra key (OPENROUTER_API_KEY) covers them all.
+Each model is reached directly with its maker's key (Anthropic, OpenAI or Google). A model can
+also name an OpenRouter fallback, used only when its direct key is missing and OPENROUTER_API_KEY is set.
 """
 
 import os
@@ -13,8 +13,9 @@ from typing import Literal
 from . import llm
 
 MODELS_FILE = Path(__file__).resolve().parent.parent / "models.toml"
-OPENROUTER_URL = "https://openrouter.ai/api/v1"
-Provider = Literal["anthropic", "openrouter"]
+OPENROUTER_URL = llm.OPENROUTER_URL
+Provider = Literal["anthropic", "openai", "google"]
+KEY_LABEL = {"anthropic": "Anthropic key", "openai": "OpenAI key", "google": "Gemini key"}
 
 
 @dataclass(frozen=True)
@@ -23,27 +24,53 @@ class ModelChoice:
     name: str
     provider: Provider
     model: str  # empty for Anthropic means "use LLM_MODEL"
-
-    @property
-    def model_id(self) -> str:
-        return self.model or llm.model_from_env()
+    openrouter_model: str = ""  # optional fallback through OpenRouter
 
     @property
     def key_name(self) -> str:
-        return "LLM_API_KEY" if self.provider == "anthropic" else "OPENROUTER_API_KEY"
+        return llm.PROVIDERS[self.provider][0]
+
+    @property
+    def route(self) -> str | None:
+        """'direct', 'openrouter' or None (no key yet)."""
+        if os.environ.get(self.key_name):
+            return "direct"
+        if self.openrouter_model and os.environ.get("OPENROUTER_API_KEY"):
+            return "openrouter"
+        return None
+
+    @property
+    def model_id(self) -> str:
+        if self.route == "openrouter":
+            return self.openrouter_model
+        return self.model or llm.model_from_env()
+
+    @property
+    def needs(self) -> str:
+        """What to add to use this model, for labels: e.g. 'OpenAI key'."""
+        return KEY_LABEL[self.provider]
+
+    @property
+    def via(self) -> str:
+        """The key a roast will use, for the cost line: e.g. 'OpenAI key'."""
+        return "OpenRouter key" if self.route == "openrouter" else KEY_LABEL[self.provider]
 
     def available(self) -> bool:
-        return bool(os.environ.get(self.key_name))
+        return self.route is not None
 
 
 def load_models(path: Path = MODELS_FILE) -> list[ModelChoice]:
     with path.open("rb") as f:
         entries = tomllib.load(f).get("model", [])
-    models = [ModelChoice(e["id"], e["name"], e["provider"], e.get("model", "")) for e in entries]
+    models = [ModelChoice(e["id"], e["name"], e["provider"], e.get("model", ""), e.get("openrouter_model", ""))
+              for e in entries]
     if not models:
         raise ValueError(f"{path} lists no models")
     if len({m.id for m in models}) != len(models):
         raise ValueError(f"{path} has a repeated model id")
+    unknown = [m.provider for m in models if m.provider not in KEY_LABEL]
+    if unknown:
+        raise ValueError(f"{path} has an unknown provider: {unknown[0]} (use anthropic, openai or google)")
     return models
 
 
@@ -51,12 +78,12 @@ def client_for(choice: ModelChoice) -> llm.ChatClient:
     """Looked up through the llm module at call time, so tests can swap in fakes."""
     if choice.provider == "anthropic":
         return llm.client_from_env()
-    return llm.openrouter_client()
+    return llm.provider_client("openrouter" if choice.route == "openrouter" else choice.provider)
 
 
 def display_name(model_id: str, models: list[ModelChoice]) -> str:
-    """Name for a logged model string, e.g. '~openai/gpt-sol-latest' -> 'GPT'."""
+    """Name for a logged model string, e.g. 'gpt-6.3-astra' or '~openai/gpt-sol-latest' -> 'GPT'."""
     for m in models:
-        if m.model_id == model_id:
+        if model_id in {m.model_id, m.model, m.openrouter_model} - {""}:
             return m.name
     return llm.model_label(model_id)

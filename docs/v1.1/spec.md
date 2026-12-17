@@ -15,7 +15,7 @@ Different models catch different problems and can disagree on whether something 
 | A Model dropdown in the input row (Claude, GPT, Gemini) | Side-by-side comparison of findings (V1.2) |
 | One tab (model pill) per model, each with the existing Verdict, Critics and Report views | Matching findings across models |
 | An agreement strip with a "Where they split" note | A different model per critic (Later) |
-| One extra key (OpenRouter) for all non-Claude models | Open models such as Llama and Mistral (after testing) |
+| Each model on its maker's key (Anthropic, OpenAI, Google), with OpenRouter as an optional fallback | Open models such as Llama and Mistral (after testing) |
 
 ## How it works
 
@@ -28,7 +28,7 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
    - **Roast it again**: the picked model already answered (re-runs it and replaces its result), or the text was edited.
    - **Roasting with GPT…**: while it runs.
 3. **The Model list puts unasked models first and ticks answered ones**, for example "GPT, Gemini, ✓ Claude". The dropdown keeps the last model used.
-4. **The cost line** shows the model, mode, calls and time, for example "GPT · quick roast · 1 call · about 10 seconds · uses your OpenRouter key". If the model already answered, it adds "replaces GPT's current result".
+4. **The cost line** shows the model, mode, calls and time, for example "GPT · quick roast · 1 call · about 10 seconds · uses your OpenAI key". If the model already answered, it adds "replaces GPT's current result".
 5. **A hint** appears after a roast, while the dropdown still shows an answered model and unasked models remain: "Want another opinion? Pick another model in the list to compare."
 6. **While a model runs**, its strip card says "Roasting…", a dashed pill appears, and the progress panel shows each critic. Clicking another pill shows that model's results meanwhile.
 7. **Each opinion opens as a model pill**: Claude | GPT | Gemini. Pills look different from the Verdict | Critics | Report tabs.
@@ -40,9 +40,9 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 ## Models and keys
 
 - **At launch: Claude, GPT and Gemini.** Llama and Mistral come later, once they handle the JSON format reliably.
-- Claude stays on the Anthropic key. GPT and Gemini go through **OpenRouter**, so one extra key (`OPENROUTER_API_KEY`) covers both.
-- Models are listed in a config file: display name, provider and model ID. Defaults use OpenRouter's "latest" aliases (`~openai/gpt-sol-latest`, `~google/gemini-pro-latest`), so they stay current without code changes.
-- Without the OpenRouter key, GPT and Gemini show "(needs OpenRouter key)" in the list and the button is disabled with a hint on how to add it.
+- Each model uses its maker's key: Claude on `LLM_API_KEY`, GPT on `OPENAI_API_KEY`, Gemini on `GEMINI_API_KEY` (Google AI Studio has a free tier). If a model's own key is missing and `OPENROUTER_API_KEY` is set, it goes through OpenRouter instead.
+- Models are listed in a config file: display name, provider, model ID and an optional OpenRouter fallback. Defaults: `gpt-6.3-astra` (OpenAI's recommended flagship) and `gemini-flash-latest` (an auto-updating alias on the free tier).
+- Without its key, a model shows "(needs OpenAI key)" or "(needs Gemini key)" in the list and the button is disabled with a hint on how to add it.
 
 ## Cost and time
 
@@ -63,7 +63,7 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 - [ ] A new model adds a pill; the same model replaces its result; edited text starts fresh with a note.
 - [ ] The agreement strip shows every model's verdict, handles ties, and counts agreement correctly.
 - [ ] One model failing never hides the others.
-- [ ] Without an OpenRouter key, GPT and Gemini are marked and the button is disabled with a hint.
+- [ ] Without their keys, GPT and Gemini are marked and the button is disabled with a hint.
 - [ ] GPT and Gemini replies pass the same validation and rules as Claude's.
 - [ ] Tests cover all of the above with fake models.
 

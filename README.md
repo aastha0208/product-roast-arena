@@ -112,16 +112,19 @@ Your key stays on your computer. The `.env` file is never uploaded to GitHub, an
 
 ### Optional: compare with GPT and Gemini
 
-Claude works with just the key above. To also ask GPT and Gemini, you need one more key, from OpenRouter, a service that reaches many AI models with a single account.
+Claude works with just the key above. To also ask GPT and Gemini, add their keys to the same `.env` file. You can add one, both, or neither.
 
-1. Create an account at [openrouter.ai](https://openrouter.ai) and add some credit under **Credits**.
-2. Go to **Settings → Keys** (or [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)) and create a key. Copy it.
-3. Open `.env` again and add this line with your key, then save:
+1. **GPT:** create a key at [platform.openai.com/api-keys](https://platform.openai.com/api-keys). OpenAI charges per use, so add some credit under **Billing** first.
+2. **Gemini:** create a key in Google AI Studio at [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Gemini has a free tier with lower limits, so you can start without paying. On the free tier, Google may use your prompts to improve its products, so avoid pasting anything confidential.
+3. Open `.env` again, add the lines for the keys you have, then save and restart the app:
    ```
-   OPENROUTER_API_KEY=sk-or-...your key...
+   OPENAI_API_KEY=sk-...your key...
+   GEMINI_API_KEY=...your key...
    ```
 
-Without this key, the app still works with Claude, and GPT and Gemini show "(needs OpenRouter key)" in the list.
+A model without its key shows "(needs OpenAI key)" or "(needs Gemini key)" in the list. Which model versions are used is set in `models.toml`.
+
+**Prefer one key for everything?** You can use an [OpenRouter](https://openrouter.ai) key instead (`OPENROUTER_API_KEY=...`). The app uses it only for models whose own key is missing.
 
 ### Start the app
 
@@ -170,8 +173,8 @@ To see everything you have ever roasted, open **All runs** at the very bottom. I
 | "Invalid API key" or "401" | The key was copied wrong or deleted. Create a new one and paste it into `.env`. |
 | The **Roast it** button is grey | Paste a few more sentences. It needs at least 20 words. |
 | "Credit balance is too low" | Add credit or a payment method in the Claude Console. |
-| A model shows "(needs OpenRouter key)" | Add `OPENROUTER_API_KEY` to `.env` (see "Optional: compare with GPT and Gemini"), then restart the app. |
-| GPT or Gemini shows "Did not answer" | Check your OpenRouter credit. Other models' opinions are not affected. |
+| A model shows "(needs OpenAI key)" or "(needs Gemini key)" | Add that key to `.env` (see "Optional: compare with GPT and Gemini"), then restart the app. |
+| GPT or Gemini shows "Did not answer" | Check that key's credit or limits. On Gemini's free tier, a deep roast (5 calls) can hit the per-minute limit: wait a minute or use a quick roast. Other models' opinions are not affected. |
 
 ### For developers
 
@@ -215,7 +218,7 @@ python -m pytest                                                              # 
 
 ## Planned stack
 
-Python, Streamlit, Pydantic, and an OpenAI-compatible client. Claude is the default model; OpenRouter can be swapped in later for other models.
+Python, Streamlit, Pydantic, and an OpenAI-compatible client. Claude is the default model; GPT and Gemini are reached with your own OpenAI and Google keys, with OpenRouter as an optional fallback.
 
 ## License
 

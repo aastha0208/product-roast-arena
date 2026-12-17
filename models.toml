@@ -1,9 +1,12 @@
 # Models offered in the Model dropdown, in this order.
 #
-# Claude uses LLM_API_KEY, LLM_BASE_URL and LLM_MODEL from your .env file.
-# The others go through OpenRouter and need OPENROUTER_API_KEY.
+# Each model uses its maker's key from your .env file:
+#   anthropic -> LLM_API_KEY (plus LLM_BASE_URL and LLM_MODEL)
+#   openai    -> OPENAI_API_KEY
+#   google    -> GEMINI_API_KEY (Google AI Studio has a free tier)
+# openrouter_model is optional: it is used only when the maker's key is missing
+# and OPENROUTER_API_KEY is set.
 # To offer another model, add a block here: no code changes needed.
-# The "latest" aliases follow each family's newest model automatically.
 
 [[model]]
 id = "claude"
@@ -14,11 +17,13 @@ model = ""  # empty: use LLM_MODEL from .env
 [[model]]
 id = "gpt"
 name = "GPT"
-provider = "openrouter"
-model = "~openai/gpt-sol-latest"
+provider = "openai"
+model = "gpt-6.3-astra"  # OpenAI's recommended flagship; it has no auto-updating alias
+openrouter_model = "~openai/gpt-sol-latest"
 
 [[model]]
 id = "gemini"
 name = "Gemini"
-provider = "openrouter"
-model = "~google/gemini-pro-latest"
+provider = "google"
+model = "gemini-flash-latest"  # always the newest Flash, and on the free tier
+openrouter_model = "~google/gemini-flash-latest"

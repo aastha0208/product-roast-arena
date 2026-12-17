@@ -25,7 +25,7 @@ def test_option_labels_tick_answered_models_and_flag_missing_keys():
     assert op.option_label("Claude", True, False, True) == "✓ Claude"
     assert op.option_label("GPT", False, False, True) == "GPT"
     assert op.option_label("Claude", True, True, True) == "Claude"
-    assert op.option_label("GPT", False, False, False) == "GPT (needs OpenRouter key)"
+    assert op.option_label("GPT", False, False, False, "OpenAI key") == "GPT (needs OpenAI key)"
 
 
 def test_button_label_says_what_will_happen():
@@ -36,9 +36,9 @@ def test_button_label_says_what_will_happen():
 
 
 def test_cost_line_and_hint():
-    assert op.cost_line("GPT", False, True, True) == (
-        "GPT · quick roast · 1 call · about 10 seconds · uses your OpenRouter key · replaces GPT's current result")
-    assert op.cost_line("Claude", True, False, False) == "Claude · deep roast · 5 calls · about 20 seconds"
+    assert op.cost_line("GPT", False, "OpenAI key", True) == (
+        "GPT · quick roast · 1 call · about 10 seconds · uses your OpenAI key · replaces GPT's current result")
+    assert op.cost_line("Claude", True, None, False) == "Claude · deep roast · 5 calls · about 20 seconds"
     assert op.show_hint(True, False, True, True)
     assert not op.show_hint(True, False, False, True)   # a new model is picked: the button says so already
     assert not op.show_hint(True, True, True, True)     # text edited
@@ -67,15 +67,52 @@ def test_split_note_names_who_said_what_and_starts_with_the_outlier():
     assert "Start with GPT's view" in tie  # on a tie, the more lenient view is the one to challenge
 
 
+def clear_keys(monkeypatch):
+    for key in ("OPENAI_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+
+
 def test_models_come_from_the_config_file(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "claude-sonnet-5-5")
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    clear_keys(monkeypatch)
     models = load_models()
+    claude, gpt, gemini = models
     assert [m.id for m in models] == ["claude", "gpt", "gemini"]
-    assert models[0].model_id == "claude-sonnet-5-5" and models[1].provider == "openrouter"
-    assert not models[1].available()
-    assert display_name("~google/gemini-pro-latest", models) == "Gemini"
+    assert claude.model_id == "claude-sonnet-5-5"
+    assert (gpt.provider, gpt.key_name, gpt.needs) == ("openai", "OPENAI_API_KEY", "OpenAI key")
+    assert (gemini.provider, gemini.key_name, gemini.needs) == ("google", "GEMINI_API_KEY", "Gemini key")
+    assert not gpt.available() and gpt.route is None
+    assert display_name("gpt-6.3-astra", models) == "GPT"
+    assert display_name("~google/gemini-pro-latest", models) == "Gemini Pro Latest"  # unknown: readable label
     assert display_name("claude-sonnet-5-5", models) == "Claude"
+
+
+def test_direct_keys_come_first_and_openrouter_is_a_fallback(monkeypatch):
+    clear_keys(monkeypatch)
+    _, gpt, gemini = load_models()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "or")
+    assert gpt.route == "openrouter" and gpt.model_id == "~openai/gpt-sol-latest" and gpt.via == "OpenRouter key"
+    monkeypatch.setenv("OPENAI_API_KEY", "oa")
+    assert gpt.route == "direct" and gpt.model_id == "gpt-6.3-astra" and gpt.via == "OpenAI key"
+    monkeypatch.setenv("GEMINI_API_KEY", "gm")
+    assert gemini.route == "direct" and gemini.model_id == "gemini-flash-latest"
+
+
+def test_each_provider_gets_its_own_endpoint_and_length_setting(monkeypatch):
+    from arena import llm
+    monkeypatch.setenv("OPENAI_API_KEY", "oa")
+    monkeypatch.setenv("GEMINI_API_KEY", "gm")
+    openai_client = llm.provider_client("openai")
+    assert str(openai_client._client.base_url).startswith("https://api.openai.com/v1")
+    assert openai_client._limit == {"max_completion_tokens": 16000}  # newer OpenAI models reject max_tokens
+    gemini_client = llm.provider_client("google")
+    assert "generativelanguage.googleapis.com/v1beta/openai" in str(gemini_client._client.base_url)
+    monkeypatch.delenv("OPENAI_API_KEY")
+    try:
+        llm.provider_client("openai")
+        raise AssertionError("expected a missing-key error")
+    except RuntimeError as e:
+        assert "OPENAI_API_KEY" in str(e)
 
 
 # --- The screen ---------------------------------------------------------------------
@@ -90,11 +127,14 @@ def page_text(at):
 
 def test_asking_more_models_adds_opinions_and_compares_them(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_API_KEY", "test")
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+    clear_keys(monkeypatch)
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("arena.llm.client_from_env", lambda: OneCallClient([single_reply("Rework")]))
     others = iter([single_reply("Proceed with conditions"), single_reply("Rework")])
-    monkeypatch.setattr("arena.llm.openrouter_client", lambda: OneCallClient([next(others)]))
+    asked = []
+    monkeypatch.setattr("arena.llm.provider_client", lambda p: asked.append(p) or OneCallClient([next(others)]))
 
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     at.text_area[0].input(ARTIFACT).run()
@@ -117,6 +157,7 @@ def test_asking_more_models_adds_opinions_and_compares_them(monkeypatch, tmp_pat
     assert "2 of 3 say Rework" in page_text(at)
     assert model_box(at).options == ["✓ Claude", "✓ GPT", "✓ Gemini"]
     assert list(at.dataframe[0].value["Model"]) == ["Gemini", "GPT", "Claude"]
+    assert asked == ["openai", "google"]  # direct keys, no OpenRouter
 
     at.text_area[0].input(ARTIFACT + " One more sentence.").run()
     assert "You changed the text" in page_text(at)
@@ -124,20 +165,20 @@ def test_asking_more_models_adds_opinions_and_compares_them(monkeypatch, tmp_pat
     assert model_box(at).options == ["Claude", "GPT", "Gemini"]
 
 
-def test_other_models_need_the_openrouter_key(monkeypatch, tmp_path):
+def test_other_models_need_their_own_key(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_API_KEY", "test")
-    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    clear_keys(monkeypatch)
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("arena.llm.client_from_env", lambda: OneCallClient([single_reply("Rework")]))
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     at.text_area[0].input(ARTIFACT).run()
     at.button[0].click().run()
-    assert "Add an OpenRouter key to compare with GPT and Gemini" in page_text(at)  # the hint still shows
-    assert "GPT (needs OpenRouter key)" in model_box(at).options
+    assert "Add your OpenAI key or Gemini key to compare with GPT and Gemini" in page_text(at)  # the hint still shows
+    assert "GPT (needs OpenAI key)" in model_box(at).options and "Gemini (needs Gemini key)" in model_box(at).options
     model_box(at).set_value("gpt").run()
     assert at.button[0].disabled
-    assert any("OPENROUTER_API_KEY" in i.value for i in at.info)
+    assert any("OPENAI_API_KEY" in i.value for i in at.info)
 
 
 def test_clicking_a_critic_tile_opens_that_critic_in_the_critics_tab(monkeypatch, tmp_path):

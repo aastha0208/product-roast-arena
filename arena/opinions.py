@@ -20,9 +20,9 @@ def model_order(ids: Sequence[str], answered: set[str], edited: bool) -> list[st
     return [i for i in ids if i not in answered] + [i for i in ids if i in answered]
 
 
-def option_label(name: str, is_answered: bool, edited: bool, available: bool) -> str:
+def option_label(name: str, is_answered: bool, edited: bool, available: bool, needs: str = "API key") -> str:
     label = ("✓ " if is_answered and not edited else "") + name
-    return label if available else f"{label} (needs OpenRouter key)"
+    return label if available else f"{label} (needs {needs})"
 
 
 def button_label(has_results: bool, edited: bool, picked_answered: bool, picked_name: str) -> str:
@@ -33,10 +33,11 @@ def button_label(has_results: bool, edited: bool, picked_answered: bool, picked_
     return f"Get {picked_name}'s opinion"
 
 
-def cost_line(name: str, deep: bool, via_openrouter: bool, replaces: bool) -> str:
+def cost_line(name: str, deep: bool, via: str | None, replaces: bool) -> str:
+    """via: the key this roast uses, named when it is not the main Anthropic key."""
     parts = [name, "deep roast · 5 calls · about 20 seconds" if deep else "quick roast · 1 call · about 10 seconds"]
-    if via_openrouter:
-        parts.append("uses your OpenRouter key")
+    if via:
+        parts.append(f"uses your {via}")
     if replaces:
         parts.append(f"replaces {name}'s current result")
     return " · ".join(parts)
