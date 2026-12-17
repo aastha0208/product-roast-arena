@@ -157,6 +157,8 @@ header[data-testid="stHeader"] { display: none; }
 .pra-arrow { display: flex; align-items: center; color: #98a2b3; font-size: 22px; font-weight: 700; }
 .pra-split-plain { background: #f2f4f7; color: #344054; }
 .pra-lock { font-size: 13px; color: #344054; background: #f2f4f7; border-radius: 9px; padding: 8px 12px; }
+/* Empty slots take no space. */
+.st-key-slot_loaded:not(:has(.stElementContainer)), .st-key-slot_own_type:not(:has(.stElementContainer)) { display: none; }
 </style>
 """
 

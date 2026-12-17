@@ -76,18 +76,22 @@ if "artifact_type" not in st.session_state:
     st.session_state["artifact_type"] = "Specification"
 
 with st.container(key="input"):
-    if ss_note := st.session_state.pop("loaded_note", None):
-        st.success(ss_note, icon="✅")
-        st.iframe("<script>const m = window.parent.document.querySelector('[data-testid=\"stMain\"]')"
-                  " || window.parent.document.documentElement; m.scrollTo({top: 0, behavior: 'smooth'});</script>",
-                  height=1)
+    # Blocks that appear and disappear each get a fixed slot (a keyed container), so that while a roast runs
+    # Streamlit never shows faded copies of the previous screen in shifted positions.
+    with st.container(key="slot_loaded"):
+        if ss_note := st.session_state.pop("loaded_note", None):
+            st.success(ss_note, icon="✅")
+            st.iframe("<script>const m = window.parent.document.querySelector('[data-testid=\"stMain\"]')"
+                      " || window.parent.document.documentElement; m.scrollTo({top: 0, behavior: 'smooth'});</script>",
+                      height=1)
     with st.container(key="artifact_type_box"):
         choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type", help=TYPE_HELP)
     artifact_type = choice
-    if choice == OTHER:
-        c_new, c_save = st.columns([3, 1], vertical_alignment="bottom")
-        artifact_type = c_new.text_input("Your own type", key="new_type", placeholder="e.g. Vendor evaluation").strip()
-        c_save.button("Save", on_click=save_new_type, disabled=not artifact_type, help="Add it to the list for next time")
+    with st.container(key="slot_own_type"):
+        if choice == OTHER:
+            c_new, c_save = st.columns([3, 1], vertical_alignment="bottom")
+            artifact_type = c_new.text_input("Your own type", key="new_type", placeholder="e.g. Vendor evaluation").strip()
+            c_save.button("Save", on_click=save_new_type, disabled=not artifact_type, help="Add it to the list for next time")
 
     artifact_text = st.text_area("Paste it here", height=200, key="artifact_text",
                                  placeholder="Paste your idea, spec, pricing change or AI workflow.")
@@ -107,47 +111,49 @@ with st.container(key="input"):
     order = op.model_order([m.id for m in MODELS], answered, edited)
 
     too_short = len(artifact_text.split()) < 20
-    c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.05, 0.45, 1.7, 1.8], vertical_alignment="center")
-    pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
+    with st.container(key="slot_controls"):
+        c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.05, 0.45, 1.7, 1.8], vertical_alignment="center")
+        pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
 
-    def keep_pick() -> None:
-        ss["picked"] = ss[pick_key]
+        def keep_pick() -> None:
+            ss["picked"] = ss[pick_key]
 
-    c_label.markdown("**Model**")
-    picked = c_model.selectbox(
-        "Model", order, index=order.index(ss["picked"]) if ss["picked"] in order else 0, key=pick_key,
-        format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available(), BY_ID[i].needs),
-        on_change=keep_pick, label_visibility="collapsed",
-    )
-    ss["picked"] = picked
-    choice = BY_ID[picked]
-    picked_answered = picked in answered and not edited
-    label = op.button_label(bool(opinions), edited, picked_answered, choice.name)
-    run_clicked = c_run.button(label, type="primary", disabled=too_short or not artifact_type or not choice.available())
-    deep = c_deep.toggle("Deep mode", key="deep", help=DEEP_HELP)
-    mode = "panel" if deep else "single"
+        c_label.markdown("**Model**")
+        picked = c_model.selectbox(
+            "Model", order, index=order.index(ss["picked"]) if ss["picked"] in order else 0, key=pick_key,
+            format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available(), BY_ID[i].needs),
+            on_change=keep_pick, label_visibility="collapsed",
+        )
+        ss["picked"] = picked
+        choice = BY_ID[picked]
+        picked_answered = picked in answered and not edited
+        label = op.button_label(bool(opinions), edited, picked_answered, choice.name)
+        run_clicked = c_run.button(label, type="primary", disabled=too_short or not artifact_type or not choice.available())
+        deep = c_deep.toggle("Deep mode", key="deep", help=DEEP_HELP)
+        mode = "panel" if deep else "single"
 
-    if too_short and artifact_text:
-        st.caption("Paste at least a few sentences so the critics have something to review.")
-    else:
-        st.caption(op.cost_line(choice.name, deep, None if choice.provider == "anthropic" else choice.via, picked_answered))
-    if not choice.available():
-        if choice.provider == "anthropic":
-            st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
+    with st.container(key="slot_notes"):
+        if too_short and artifact_text:
+            st.caption("Paste at least a few sentences so the critics have something to review.")
         else:
-            st.info(f"To ask {choice.name}, add {choice.key_name} to your .env file (see the README), then restart the app.")
-    unasked = [m for m in MODELS if m.id not in answered]
-    if op.show_hint(bool(opinions), edited, picked_answered, bool(unasked)):
-        if any(m.available() for m in unasked):
-            hint = "Pick another model in the list to compare."
-        else:  # nobody else can answer until a key is added
-            keys = " or ".join(dict.fromkeys(m.needs for m in unasked))
-            names = " and ".join(m.name for m in unasked)
-            hint = f"Add your {keys} to compare with {names} (see the README)."
-        html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
-    if edited and not run_clicked:
-        html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
-             "They're still in your run history.</div>")
+            st.caption(op.cost_line(choice.name, deep, None if choice.provider == "anthropic" else choice.via, picked_answered))
+        if not choice.available():
+            if choice.provider == "anthropic":
+                st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
+            else:
+                st.info(f"To ask {choice.name}, add {choice.key_name} to your .env file (see the README), then restart the app.")
+        unasked = [m for m in MODELS if m.id not in answered]
+        if op.show_hint(bool(opinions), edited, picked_answered, bool(unasked)):
+            if any(m.available() for m in unasked):
+                hint = "Pick another model in the list to compare."
+            else:  # nobody else can answer until a key is added
+                keys = " or ".join(dict.fromkeys(m.needs for m in unasked))
+                names = " and ".join(m.name for m in unasked)
+                hint = f"Add your {keys} to compare with {names} (see the README)."
+            html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
+        if edited and not run_clicked:
+            html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
+                 "They're still in your run history.</div>")
 
 progress_box = st.empty()  # the live progress card, filled when a roast runs (end of script)
 
