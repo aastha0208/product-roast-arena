@@ -28,9 +28,30 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </header>
 
-<div style="background: #fff; border: 1px solid #e4e7ec; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 14px; color: #475467">
-<b style="color: #1d2433">Scheduled audit-log export</b><span>· Specification · Ready for engineering?</span>
+<section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; box-shadow: 0 1px 3px rgba(16,24,40,.06); padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 320px">
+<label for="type" style="font-size: 13px; font-weight: 600">What are you reviewing?</label>
+<select id="type" style="height: 44px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 14px; background: #fff"><option>Specification</option><option>Idea</option><option>Proposal</option><option>Pricing change</option><option>AI workflow</option><option>Other…</option></select>
 </div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="paste" style="font-size: 13px; font-weight: 600">Paste it here</label>
+<textarea id="paste" rows="5" style="border: 1px solid #d0d5dd; border-radius: 10px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.55; color: #344054; resize: vertical">## Scheduled audit-log export
+Admins can schedule a daily or hourly export of audit logs to an S3 bucket they own.
+Exports are written using credentials the admin pastes into the settings page.
+If an export fails, it is retried at the next scheduled time.</textarea>
+</div>
+<details style="border: 1px solid #e4e7ec; border-radius: 10px; padding: 10px 14px; font-size: 14px"><summary style="font-weight: 600; cursor: pointer">Optional context</summary><p style="margin: 8px 0 0; color: #5b6475">Why you think it's needed, and how it fits your current priority.</p></details>
+<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
+<button style="height: 44px; padding: 0 24px; border: 0; border-radius: 10px; background: #d92d20; color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(217,45,32,.22)">Roast it again</button>
+<sc-if value="{{deep}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{toggleDeep}}" aria-pressed="true" style="height: 44px; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #1d2433; padding: 0"><span style="width: 40px; height: 22px; border-radius: 999px; background: #d92d20; position: relative; display: inline-block"><span style="position: absolute; top: 3px; left: 21px; width: 16px; height: 16px; border-radius: 999px; background: #fff"></span></span>Deep mode</button>
+</sc-if>
+<sc-if value="{{quick}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{toggleDeep}}" aria-pressed="false" style="height: 44px; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #1d2433; padding: 0"><span style="width: 40px; height: 22px; border-radius: 999px; background: #d0d5dd; position: relative; display: inline-block"><span style="position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: #fff"></span></span>Deep mode</button>
+</sc-if>
+<span style="font-size: 13px; color: #5b6475">{{modeHint}}</span>
+</div>
+</section>
 
 <section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap">
@@ -81,7 +102,7 @@ button{font-family:inherit;cursor:pointer}
 <div style="flex: 0 0 220px; display: flex; flex-direction: column; gap: 6px">
 <span style="font-size: 13px; font-weight: 700; color: {{cur.fg}}; text-transform: uppercase; letter-spacing: .06em">Ready for engineering?</span>
 <span style="font-size: 40px; font-weight: 800; color: {{cur.fg}}; letter-spacing: -0.03em; line-height: 1.05">{{cur.verdict}}</span>
-<span style="font-size: 13px; color: {{cur.fg}}">The Referee · {{cur.name}} · quick roast</span>
+<span style="font-size: 13px; color: {{cur.fg}}">The Referee · {{cur.name}} · {{modeName}}</span>
 </div>
 <div style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.5">
 <div><b>Biggest tension:</b> {{cur.tension}}</div>
@@ -106,7 +127,7 @@ button{font-family:inherit;cursor:pointer}
 <section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
 <div style="flex: 1 1 260px">
 <div style="font-size: 16px; font-weight: 700">Want another opinion?</div>
-<div style="font-size: 13px; color: #5b6475">Runs the same text on another model. Uses your OpenRouter key · quick roast · about 10 seconds</div>
+<div style="font-size: 13px; color: #5b6475">Runs the same text on another model. Uses your OpenRouter key · {{opinionCost}}</div>
 </div>
 <sc-if value="{{showGpt}}" hint-placeholder-val="{{ true }}">
 <button onClick="{{addGpt}}" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #d92d20; color: #fff; font-size: 14px; font-weight: 700">Second opinion: GPT</button>
@@ -123,9 +144,9 @@ button{font-family:inherit;cursor:pointer}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1250}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1560}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { added: ['claude'], active: 'claude' }; }
+  constructor(p) { super(p); this.state = { added: ['claude'], active: 'claude', deep: false }; }
   renderVals() {
     const V = {
       'Rework': { bg: '#fef3f2', border: '#fecdca', fg: '#b42318' },
@@ -166,13 +187,19 @@ class Component extends DCLogic {
     const cur0 = M[this.state.active];
     const cur = { ...cur0, ...V[cur0.verdict], fixes: cur0.fixes.map((text, i) => ({ n: i + 1, text })) };
     const pills = added.map((id) => ({ name: M[id].name, dot: V[M[id].verdict].fg, active: id === this.state.active, inactive: id !== this.state.active, pick: () => this.setState({ active: id }) }));
+    const deep = this.state.deep;
     return {
+      deep, quick: !deep,
+      toggleDeep: () => this.setState({ deep: !deep }),
+      modeHint: deep ? 'Deep roast: each critic reviews on its own, then The Referee decides.' : 'Quick roast: four critics in one pass.',
+      modeName: deep ? 'deep roast' : 'quick roast',
+      opinionCost: deep ? 'deep roast · 5 calls · about 20 seconds' : 'quick roast · 1 call · about 10 seconds',
       strip, summary, cur, pills,
       disagree: Object.keys(counts).length > 1,
       showGpt: !has('gpt'), showGemini: !has('gemini'), allDone: n === 3,
       geminiLabel: has('gpt') ? 'Third opinion: Gemini' : 'Another opinion: Gemini',
       addGpt: add('gpt'), addGemini: add('gemini'),
-      reset: () => this.setState({ added: ['claude'], active: 'claude' })
+      reset: () => this.setState({ added: ['claude'], active: 'claude', deep })
     };
   }
 }
