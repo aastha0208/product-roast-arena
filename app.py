@@ -651,29 +651,34 @@ if history:
             cmp = hist.compare(opened, versions, label, tension)
             st.write("")
             html(comparison_html(cmp, past))
-            if not many_texts:  # merging findings about different versions would mix fixed and unfixed issues
-                per_model = {}
-                for r in opened:  # oldest first, so the latest run per model wins
-                    mid = id_for((r.get("models") or {}).get("referee") or "", MODELS)
-                    if mid:
-                        per_model[mid] = r
-                if len(per_model) >= 2:
-                    past_ids = {m.id: per_model[m.id]["run_id"] for m in MODELS if m.id in per_model}
-                    with st.container(key="slot_consolidate_past"):
-                        saved = cons.find(past_ids)
-                        if saved:
-                            html(consolidation_html(saved))
-                        else:
-                            with st.container(horizontal=True, vertical_alignment="center", key="cons_row_past"):
-                                st.button("Consolidate findings", key="consolidate_past", disabled=not JUDGE.available(),
-                                          on_click=ask_to_consolidate, args=("past",))
-                                extra = (" Only the latest run of each model is used." if len(per_model) < len(opened) else "")
-                                st.caption(f"One list of everything the {len(per_model)} models found: shared issues, unique "
-                                           f"catches and disagreements. 1 extra call with {JUDGE.name}, about 20 seconds.{extra}")
-                            if ss.get("consolidate_where") == "past" and (err := ss.pop("cons_error", None)):
-                                st.error(f"Consolidating did not work: {err}")
-                            past_box = st.empty()
-                            cons_target_past = ({mid: past[r["run_id"]] for mid, r in per_model.items()}, past_ids, past_box)
+            per_model = {}
+            for r in opened:  # oldest first, so the latest run per model wins
+                models_used = r.get("models") or {}
+                mid = id_for(models_used.get("referee") or next(iter(models_used.values()), ""), MODELS)
+                if mid:
+                    per_model[mid] = r
+            if many_texts:  # merging findings about different versions would mix fixed and unfixed issues
+                st.caption("Consolidate findings works on runs of exactly the same text. These runs are on different "
+                           "versions, so tick runs that share one Text ID.")
+            elif len(per_model) < 2:
+                st.caption("To consolidate findings, tick runs from at least two different models on this text.")
+            else:
+                past_ids = {m.id: per_model[m.id]["run_id"] for m in MODELS if m.id in per_model}
+                with st.container(key="slot_consolidate_past"):
+                    saved = cons.find(past_ids)
+                    if saved:
+                        html(consolidation_html(saved))
+                    else:
+                        with st.container(horizontal=True, vertical_alignment="center", key="cons_row_past"):
+                            st.button("Consolidate findings", key="consolidate_past", disabled=not JUDGE.available(),
+                                      on_click=ask_to_consolidate, args=("past",))
+                            extra = (" Only the latest run of each model is used." if len(per_model) < len(opened) else "")
+                            st.caption(f"One list of everything the {len(per_model)} models found: shared issues, unique "
+                                       f"catches and disagreements. 1 extra call with {JUDGE.name}, about 20 seconds.{extra}")
+                        if ss.get("consolidate_where") == "past" and (err := ss.pop("cons_error", None)):
+                            st.error(f"Consolidating did not work: {err}")
+                        past_box = st.empty()
+                        cons_target_past = ({mid: past[r["run_id"]] for mid, r in per_model.items()}, past_ids, past_box)
             with st.container(key="models_past"):
                 tabs = st.tabs([label(r) for r in opened], default=label(opened[-1]),
                                key=f"past_{'-'.join(r['run_id'] for r in opened)}")
