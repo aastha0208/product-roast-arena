@@ -59,8 +59,8 @@ def html(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
 
 
-def ask_to_consolidate() -> None:
-    st.session_state["consolidate_now"] = True
+def ask_to_consolidate(where: str) -> None:
+    st.session_state["consolidate_now"] = where  # "live" (the panel at the top) or "past" (All runs)
 
 
 # --- Header and input ----------------------------------------------------------
@@ -410,7 +410,8 @@ def consolidation_html(c: cons.Consolidation) -> str:
             f'<div class="pra-cnext"><div>Combined next move</div><p>{escape(c.next_move)}</p></div></div>')
 
 
-cons_target = None  # (runs, run_ids) to consolidate at the end of the script, when asked
+cons_target = None  # (runs, run_ids, box) to consolidate at the end of the script, when asked from the top
+cons_target_past = None  # the same, when asked from All runs
 
 
 
@@ -431,13 +432,13 @@ if shown or running:
                 else:
                     with st.container(horizontal=True, vertical_alignment="center", key="cons_row"):
                         st.button("Consolidate findings", key="consolidate", disabled=not JUDGE.available(),
-                                  on_click=ask_to_consolidate)
+                                  on_click=ask_to_consolidate, args=("live",))
                         st.caption(f"One list of everything the {len(ids)} models found: shared issues, unique catches and "
                                    f"disagreements. 1 extra call with {JUDGE.name}, about 20 seconds.")
-                    if err := ss.pop("cons_error", None):
+                    if ss.get("consolidate_where") != "past" and (err := ss.pop("cons_error", None)):
                         st.error(f"Consolidating did not work: {err}")
                     cons_box = st.empty()
-                    cons_target = ({mid: shown[mid]["run"] for mid in ids}, run_ids)
+                    cons_target = ({mid: shown[mid]["run"] for mid in ids}, run_ids, cons_box)
         if ids:
             active = ss.get("active") if ss.get("active") in ids else ids[0]
             with st.container(key="models"):
@@ -650,6 +651,29 @@ if history:
             cmp = hist.compare(opened, versions, label, tension)
             st.write("")
             html(comparison_html(cmp, past))
+            if not many_texts:  # merging findings about different versions would mix fixed and unfixed issues
+                per_model = {}
+                for r in opened:  # oldest first, so the latest run per model wins
+                    mid = id_for((r.get("models") or {}).get("referee") or "", MODELS)
+                    if mid:
+                        per_model[mid] = r
+                if len(per_model) >= 2:
+                    past_ids = {m.id: per_model[m.id]["run_id"] for m in MODELS if m.id in per_model}
+                    with st.container(key="slot_consolidate_past"):
+                        saved = cons.find(past_ids)
+                        if saved:
+                            html(consolidation_html(saved))
+                        else:
+                            with st.container(horizontal=True, vertical_alignment="center", key="cons_row_past"):
+                                st.button("Consolidate findings", key="consolidate_past", disabled=not JUDGE.available(),
+                                          on_click=ask_to_consolidate, args=("past",))
+                                extra = (" Only the latest run of each model is used." if len(per_model) < len(opened) else "")
+                                st.caption(f"One list of everything the {len(per_model)} models found: shared issues, unique "
+                                           f"catches and disagreements. 1 extra call with {JUDGE.name}, about 20 seconds.{extra}")
+                            if ss.get("consolidate_where") == "past" and (err := ss.pop("cons_error", None)):
+                                st.error(f"Consolidating did not work: {err}")
+                            past_box = st.empty()
+                            cons_target_past = ({mid: past[r["run_id"]] for mid, r in per_model.items()}, past_ids, past_box)
             with st.container(key="models_past"):
                 tabs = st.tabs([label(r) for r in opened], default=label(opened[-1]),
                                key=f"past_{'-'.join(r['run_id'] for r in opened)}")
@@ -662,8 +686,11 @@ if history:
 
 
 # --- Run, with live progress (last, so everything above stays on screen meanwhile) ---
-if ss.pop("consolidate_now", None) and cons_target and not run_clicked:
-    runs_to_join, ids_to_join = cons_target
+where = ss.pop("consolidate_now", None)
+target = cons_target if where == "live" else cons_target_past if where == "past" else None
+if target and not run_clicked:
+    ss["consolidate_where"] = where
+    runs_to_join, ids_to_join, cons_box = target
     cons_box.markdown(progress_html(f"Consolidating {len(runs_to_join)} opinions…",
                                     "The models are hidden as letters, so the judge can't tell which is its own.",
                                     [("referee", f"{JUDGE.name} groups the findings", "busy")]),
