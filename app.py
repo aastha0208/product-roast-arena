@@ -498,12 +498,12 @@ if history:
         can_reload = bool(newest and hist.saved_text(newest.get("session_id"), history))
         several = len({newest_first[i].get("session_id") for i in allowed}) > 1
         version_no = hist.version_numbers(history).get(newest.get("session_id")) if newest else None
-        c_reload, c_csv, c_help = st.columns([1.3, 1.1, 4], vertical_alignment="center")
-        c_reload.button(f"Get another opinion on V{version_no}" if can_reload and several else "Get another opinion",
-                        type="primary", key="hist_reload", disabled=not can_reload, width="stretch",
-                        on_click=reload_text, args=(newest,) if newest else ())
-        c_csv.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
-                              mime="text/csv", key="dl_all_runs", width="stretch")
+        with st.container(horizontal=True, vertical_alignment="center", key="hist_buttons"):
+            st.button(f"Get another opinion on V{version_no}" if can_reload and several else "Get another opinion",
+                      type="primary", key="hist_reload", disabled=not can_reload, width="content",
+                      on_click=reload_text, args=(newest,) if newest else ())
+            st.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
+                               mime="text/csv", key="dl_all_runs", width="content")
         if not newest:
             help_text = "Tick a run to reload its text."
         elif not can_reload:
@@ -512,7 +512,7 @@ if history:
             help_text = f"Loads the newest version you ticked (V{version_no}), back at the top."
         else:
             help_text = "Puts this text back at the top with its earlier opinions."
-        c_help.caption(help_text)
+        st.caption(help_text)
 
         opened = [newest_first[i] for i in reversed(allowed)]  # oldest first
         past = {}
