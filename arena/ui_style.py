@@ -125,14 +125,14 @@ header[data-testid="stHeader"] { display: none; }
 .pra-op-gist { font-size: 13px; color: #475467; line-height: 1.4; }
 .pra-split { font-size: 14px; line-height: 1.5; background: #fffaeb; border-radius: 10px; padding: 10px 12px; color: #7a2e0e; }
 /* Model tabs look like pills, unlike the Verdict | Critics | Report tabs inside them */
-.st-key-models .stTabs [role="tablist"] { background: transparent !important; padding: 0 !important; gap: 8px !important; }
-.st-key-models .stTabs [data-testid="stTab"] { height: 44px; border: 2px solid #d0d5dd !important; border-radius: 999px !important; background: #fff; padding: 0 20px; }
-.st-key-models .stTabs [data-testid="stTab"][aria-selected="true"] { background: #1d2433 !important; border-color: #1d2433 !important; color: #fff !important; }
-.st-key-models .stTabs [data-testid="stTab"][aria-selected="true"] p { color: #fff !important; }
-.st-key-models [class*="st-key-view_"] .stTabs [role="tablist"] { background: #eceef2 !important; padding: 4px !important; gap: 4px !important; }
-.st-key-models [class*="st-key-view_"] .stTabs [data-testid="stTab"] { height: 40px; border: 0 !important; border-radius: 9px !important; background: transparent; padding: 0 18px; }
-.st-key-models [class*="st-key-view_"] .stTabs [data-testid="stTab"][aria-selected="true"] { background: #fff !important; color: #1d2433 !important; box-shadow: 0 1px 3px rgba(16,24,40,.12) !important; }
-.st-key-models [class*="st-key-view_"] .stTabs [data-testid="stTab"][aria-selected="true"] p { color: #1d2433 !important; }
+:is(.st-key-models, .st-key-models_past) .stTabs [role="tablist"] { background: transparent !important; padding: 0 !important; gap: 8px !important; }
+:is(.st-key-models, .st-key-models_past) .stTabs [data-testid="stTab"] { height: 44px; border: 2px solid #d0d5dd !important; border-radius: 999px !important; background: #fff; padding: 0 20px; }
+:is(.st-key-models, .st-key-models_past) .stTabs [data-testid="stTab"][aria-selected="true"] { background: #1d2433 !important; border-color: #1d2433 !important; color: #fff !important; }
+:is(.st-key-models, .st-key-models_past) .stTabs [data-testid="stTab"][aria-selected="true"] p { color: #fff !important; }
+:is(.st-key-models, .st-key-models_past) [class*="st-key-view_"] .stTabs [role="tablist"] { background: #eceef2 !important; padding: 4px !important; gap: 4px !important; }
+:is(.st-key-models, .st-key-models_past) [class*="st-key-view_"] .stTabs [data-testid="stTab"] { height: 40px; border: 0 !important; border-radius: 9px !important; background: transparent; padding: 0 18px; }
+:is(.st-key-models, .st-key-models_past) [class*="st-key-view_"] .stTabs [data-testid="stTab"][aria-selected="true"] { background: #fff !important; color: #1d2433 !important; box-shadow: 0 1px 3px rgba(16,24,40,.12) !important; }
+:is(.st-key-models, .st-key-models_past) [class*="st-key-view_"] .stTabs [data-testid="stTab"][aria-selected="true"] p { color: #1d2433 !important; }
 
 /* Clickable critic tiles (buttons styled as tiles) */
 [class*="st-key-tile_"] button { background: #fff !important; border: 1px solid #e4e7ec !important; border-top: 4px solid #98a2b3 !important;

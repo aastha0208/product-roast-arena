@@ -117,3 +117,15 @@ def test_all_runs_lists_every_text_and_skips_broken_lines(monkeypatch, tmp_path)
     table = at.dataframe[-1].value
     assert list(table["Name"]) == ["Other spec", "Audit export"]  # newest first
     assert {"Date", "Type", "Model", "Mode", "Verdict", "Text ID"} <= set(table.columns)
+
+
+def test_past_runs_can_be_opened_and_compared(tmp_path):
+    from arena.runlog import all_runs
+    from arena.schemas import ReviewRun
+
+    log = tmp_path / "runs.jsonl"
+    append_run(sample_run("Rework"), "Audit export", ARTIFACT, "m", path=log)
+    append_run(sample_run("Proceed"), "Audit export", ARTIFACT, "m", path=log)
+    runs = [ReviewRun.model_validate(r["run"]) for r in all_runs(log)]  # the log holds the full run
+    assert [r.verdict_shown for r in runs] == ["Rework", "Proceed with conditions"]
+    assert all(len(r.critics) == 4 for r in runs)

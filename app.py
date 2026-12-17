@@ -228,16 +228,15 @@ def critic_html(c, focused: bool = False) -> str:
     return "".join(parts)
 
 
-def strip_html(shown: dict, running: str | None) -> str:
-    """The 'Do the models agree?' panel: one card per model, a summary and the split note."""
+def strip_html(cards_in: list[tuple[str, ReviewRun | None]], title: str = "Do the models agree?",
+               extra_note: str = "") -> str:
+    """The agreement panel: one card per opinion (None = still roasting), a summary and the split note."""
     verdicts, tensions, cards = {}, {}, []
-    for mid in [m.id for m in MODELS if m.id in shown or m.id == running]:
-        name = BY_ID[mid].name
-        if mid == running:
+    for name, run in cards_in:
+        if run is None:
             cards.append(f'<div class="pra-op pra-op-running"><span class="pra-op-name">{escape(name)}</span>'
                          '<span class="pra-op-verdict pra-busy">Roasting…</span></div>')
             continue
-        run = shown[mid]["run"]
         verdict = op.verdict_of(run)
         verdicts[name] = verdict
         if verdict is None:
@@ -252,8 +251,10 @@ def strip_html(shown: dict, running: str | None) -> str:
                      f'<span class="pra-op-gist">{escape(gist)}</span></div>')
     note = op.split_note(verdicts, tensions)
     note_html = f'<div class="pra-split"><b>Where they split:</b> {escape(note)}</div>' if note else ""
-    return (f'<div class="pra-strip"><div class="pra-strip-head"><span class="pra-label">Do the models agree?</span>'
-            f'<b>{escape(op.agreement_summary(verdicts))}</b></div><div class="pra-ops">{"".join(cards)}</div>{note_html}</div>')
+    extra_html = f'<div class="pra-split">{escape(extra_note)}</div>' if extra_note else ""
+    return (f'<div class="pra-strip"><div class="pra-strip-head"><span class="pra-label">{escape(title)}</span>'
+            f'<b>{escape(op.agreement_summary(verdicts))}</b></div><div class="pra-ops">{"".join(cards)}</div>'
+            f'{note_html}{extra_html}</div>')
 
 
 TILE_COLOR = {"buyer": "green", "engineer": "blue", "user": "violet", "gatekeeper": "red"}
@@ -283,10 +284,9 @@ def scorecard_tiles(mid: str, run: ReviewRun) -> None:
                       width="stretch", help="Open this critic's findings")
 
 
-def show_opinion(mid: str, entry: dict) -> None:
-    """One model's results: the same Verdict, Critics and Report views as V1."""
+def show_opinion(mid: str, entry: dict, model_name: str) -> None:
+    """One opinion's results: the same Verdict, Critics and Report views as V1."""
     run, name, model, seconds, run_id = entry["run"], entry["name"], entry["model"], entry["seconds"], entry["run_id"]
-    model_name = BY_ID[mid].name
     with st.container(key=f"view_{mid}"):
         tab_verdict, tab_critics, tab_report = st.tabs(["Verdict", "Critics", "Report"], key=f"inner_{mid}", on_change="rerun")
         with tab_verdict:
@@ -316,7 +316,8 @@ shown = {} if (run_clicked and edited) else opinions  # a fresh start hides the 
 if shown or running:
     st.write("")
     with st.container(key="stale" if edited and not run_clicked else "fresh"):
-        html(strip_html(shown, running))
+        html(strip_html([(m.name, None if m.id == running else shown[m.id]["run"])
+                          for m in MODELS if m.id in shown or m.id == running]))
         ids = [m.id for m in MODELS if m.id in shown]
         if ids:
             active = ss.get("active") if ss.get("active") in ids else ids[0]
@@ -324,7 +325,7 @@ if shown or running:
                 tabs = st.tabs([BY_ID[i].name for i in ids], default=BY_ID[active].name, key=f"models_{ss.get('version', 0)}")
                 for mid, tab in zip(ids, tabs):
                     with tab:
-                        show_opinion(mid, shown[mid])
+                        show_opinion(mid, shown[mid], BY_ID[mid].name)
 
 # --- Your runs on this text -------------------------------------------------------
 def run_model(r: dict) -> str:
@@ -366,12 +367,36 @@ if history:
     writer.writerows(rows)
     st.write("")
     with st.expander(f"All runs · {len(history)} {'run' if len(history) == 1 else 'runs'} on "
-                     f"{texts} {'text' if texts == 1 else 'texts'}", key="all_runs"):
-        html('<div class="pra-runs-note">Everything you have roasted, newest first. Runs with the same '
-             'Text ID were on exactly the same text. Click a column to sort it.</div>')
-        st.dataframe(rows, hide_index=True, width="stretch")
+                     f"{texts} {'text' if texts == 1 else 'texts'}", key="all_runs", on_change="rerun"):
+        html('<div class="pra-runs-note">Everything you have roasted, newest first. Tick runs in the first column '
+             'to open and compare them below. Runs with the same Text ID were on exactly the same text.</div>')
+        picked_rows = st.dataframe(rows, hide_index=True, width="stretch", on_select="rerun",
+                                   selection_mode="multi-row", key=f"all_runs_table_{len(history)}")
         st.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
                            mime="text/csv", key="dl_all_runs")
+        opened = [list(reversed(history))[i] for i in sorted(picked_rows.selection.rows)]
+        past = []
+        for r in opened:
+            try:
+                past.append((r, ReviewRun.model_validate(r["run"])))
+            except Exception:
+                st.warning(f"Run {r.get('run_id', '?')} could not be opened. Its saved data is incomplete.")
+        if past:
+            label = {r["run_id"]: f'{r["run_id"]} · {run_model(r)} · {"Deep" if r.get("mode") == "panel" else "Quick"}'
+                     for r, _ in past}
+            n_texts = len({r.get("session_id") for r, _ in past})
+            st.write("")
+            html(strip_html([(label[r["run_id"]], run) for r, run in past], title="Do these runs agree?",
+                            extra_note="" if n_texts == 1 else
+                            f"Note: these runs are on {n_texts} different texts, so differences may come from your edits."))
+            with st.container(key="models_past"):
+                tabs = st.tabs([label[r["run_id"]] for r, _ in past], key=f"past_{'-'.join(label)}")
+                for (r, run), tab in zip(past, tabs):
+                    with tab:
+                        show_opinion(f"past_{r['run_id']}", {"run": run, "name": r.get("artifact_name", ""),
+                                                             "model": (r.get("models") or {}).get("referee", ""),
+                                                             "seconds": r.get("seconds", 0), "run_id": r["run_id"]},
+                                     run_model(r))
 
 
 # --- Run, with live progress (last, so everything above stays on screen meanwhile) ---
