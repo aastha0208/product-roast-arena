@@ -21,6 +21,13 @@ class ModelFinding(BaseModel):
     quote: str | None = None
 
 
+class ModelStrength(BaseModel):
+    """One thing the artifact gets right, as the model writes it."""
+
+    text: str = Field(min_length=1)
+    quote: str | None = None
+
+
 class ModelReview(BaseModel):
     """One critic's review as the model writes it."""
 
@@ -28,7 +35,17 @@ class ModelReview(BaseModel):
     headline: str = Field(min_length=1)
     roast_line: str | None = None
     findings: list[ModelFinding] = Field(default_factory=list, max_length=3)
+    strengths: list[ModelStrength] = Field(default_factory=list, max_length=2)
     blocking_question: str | None = None
+
+
+class Strength(BaseModel):
+    """One checked strength. IDs look like SEC-S1. Runs from before strengths existed have none."""
+
+    id: str
+    text: str
+    quote: str | None = None
+    quote_not_found: bool = False
 
 
 class Finding(BaseModel):
@@ -51,6 +68,7 @@ class CriticReview(BaseModel):
     severity: Severity
     headline: str
     findings: list[Finding]
+    strengths: list[Strength] = Field(default_factory=list)
     roast_line: str | None = None
     blocking_question: str | None = None
 

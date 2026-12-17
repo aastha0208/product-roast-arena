@@ -31,12 +31,14 @@ def build_prompts(personas: list[Persona], artifact_text: str, artifact_type: st
         "Write each reviewer's section as that reviewer alone, staying in their lane.\n\n"
         + "\n\n".join(sections)
         + "\n\nFor every reviewer: severity is Critical, Major, Minor or No material concern; 0 to 3 findings; "
+        "0 to 2 strengths (real, specific things the artifact gets right for that area; never invent praise); "
         'evidence_class is "Explicit issue" (quote the artifact word for word), "Missing information" or '
         '"Potential risk"; quote is null unless Explicit issue.\n\n'
         "Then act as The Referee, using these instructions:\n" + REFEREE_PROMPT
         + "\n\nReply with ONE JSON object and nothing else:\n"
         '{"critics": {"<reviewer id>": {"severity": ..., "headline": ..., "roast_line": "gut reaction in the voice of that reviewer, under 12 words", "findings": [{"category": ..., '
-        '"evidence_class": ..., "text": ..., "quote": ...}], "blocking_question": ...}, ...one per reviewer...}, '
+        '"evidence_class": ..., "text": ..., "quote": ...}], "strengths": [{"text": ..., "quote": "exact words or null"}], '
+        '"blocking_question": ...}, ...one per reviewer...}, '
         '"referee": {"verdict": ..., "biggest_tension": ..., "top_fixes": [...], "next_move": ..., '
         '"unanswered_question": ..., "merged_issues": [...]}}'
     )

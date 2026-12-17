@@ -164,7 +164,21 @@ Edit your text and click **Roast it again** to see whether the fixes landed. Opi
 
 To see everything you have ever roasted, open **All runs** at the very bottom. It lists every run, newest first, with its date, name, model, mode and verdict, and **Download as CSV** saves the list for a spreadsheet. Runs with the same Text ID were on exactly the same text. Tick one or more runs in the first column to open them below the list, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear** starts over. Runs on exactly the same text answer **Do these runs agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
 
-Once two or more models have roasted the same text, **Consolidate findings** turns all their findings into one list of issues to cover: what all of them raised, what only some raised (and who missed it), **unique catches** that only one model found, and where they disagree, with both sides kept and what would settle it. Every issue cites the original findings, such as `Claude SEC-1 · GPT SEC-2`. It costs one extra call with the model set as `judge` in `models.toml` (Claude by default). The judge sees the opinions as A, B and C in random order, so it can't tell which one is its own, and it is told never to pick a winner. The app then checks that every finding is used exactly once and every citation exists, and decides the sections by counting, not by asking the AI. You'll find the button under the opinions at the top, and in **All runs** when the runs you tick are on exactly the same text (if you tick two runs of the same model, its latest is used). Results are saved in `consolidations.jsonl` (kept on your computer, like the run log), so reopening them costs nothing. Both places share the saved result.
+Once two or more models have roasted the same text, **Consolidate findings** turns everything they said into one short page:
+
+- a one-line roast and a **bottom line**, such as "Rework. 4 shared fixes and 2 open questions before engineering"
+- **What's working**: strengths two or more models agree on
+- **If you fix only three things**, with **Show all** for the rest. Each fix has a tick box, and your ticks are saved.
+- **Open questions**: where models disagree (both sides kept) and what the critics asked, each with who can answer it
+- a **next move**
+
+Hover the **?** next to a fix, or click any other line, to see its quote from your spec and the findings it came from, such as `Claude SEC-1 · GPT SEC-2`.
+
+When you consolidate a **newer version** of the same spec and type, it also tells you how the earlier fixes fared, for example "Since V1: ✓ 3 of 4 fixes landed · 1 still open · 2 new".
+
+How it stays honest and short: it costs one call to the model set as `judge` in `models.toml` (Claude by default). The judge sees the opinions as A, B and C in random order, is told never to pick a winner, and must keep every line to 12 words without filler words. The app checks that every finding and strength is used exactly once, every citation exists and every line is short, and sends the reply back once if not. The bottom line, the sections and the top three are worked out by code, not by the AI. Results are saved in `consolidations.jsonl` and your ticks in `checklist.json`, both kept on your computer.
+
+You'll find the button under the opinions at the top, and in **All runs** when the runs you tick are on exactly the same text (if you tick two runs of the same model, its latest is used). Both places share the saved result. Critics name up to two strengths per roast from now on; older runs have none, so their consolidations show no "What's working".
 
 To ask another model about a past text, tick its run and click **Get another opinion**. The text goes back into the paste box at the top, with its type, context and earlier opinions, and the models not yet asked come first in the list. If you ticked several versions, the newest one is loaded (the note under the button says which). Runs saved before this feature only kept a fingerprint of the text, so roast that text once more to make it reloadable.
 

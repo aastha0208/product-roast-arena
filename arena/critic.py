@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from .jsonreply import call_with_retry, extract_json
 from .llm import ChatClient
 from .personas import Persona
-from .schemas import CriticResult, CriticReview, Finding, ModelReview
+from .schemas import CriticResult, CriticReview, Finding, ModelReview, Strength
 from .stages import stage_question
 
 LANES = ("Business & Customer", "Engineering", "UX & End User", "Security & Compliance")
@@ -26,6 +26,12 @@ Reply with one JSON object and nothing else, in this shape:
       "quote": "exact words copied from the artifact, only for Explicit issue, else null"
     }
   ],
+  "strengths": [
+    {
+      "text": "one sentence on something this gets right for your area",
+      "quote": "exact words copied from the artifact, or null"
+    }
+  ],
   "blocking_question": "one question the author must answer, or null"
 }
 
@@ -34,6 +40,8 @@ Categories (pick the one that fits the finding best):
 
 Rules:
 - 0 to 3 findings. "No material concern" means no findings.
+- 0 to 2 strengths: real, specific things the artifact gets right for your area. Never invent praise;
+  an empty list is fine.
 - Explicit issue: the artifact says something that causes the problem; quote it word for word.
 - Missing information: the artifact does not address something that matters.
 - Potential risk: a plausible failure that needs checking; do not state it as fact.
@@ -101,6 +109,11 @@ def check_review(review: ModelReview, persona: Persona, artifact_text: str) -> C
                 quote_not_found=not_found,
             )
         )
+    strengths = []
+    for i, s in enumerate(review.strengths, start=1):
+        found = bool(s.quote) and _normalise(s.quote) in haystack
+        strengths.append(Strength(id=f"{persona.id_prefix}-S{i}", text=s.text,
+                                  quote=s.quote if found else None, quote_not_found=bool(s.quote) and not found))
     return CriticReview(
         persona_id=persona.id,
         persona_name=persona.name,
@@ -108,6 +121,7 @@ def check_review(review: ModelReview, persona: Persona, artifact_text: str) -> C
         severity=review.severity,
         headline=review.headline,
         findings=findings,
+        strengths=strengths,
         blocking_question=review.blocking_question,
         roast_line=(review.roast_line or "").strip()[:120] or None,
     )

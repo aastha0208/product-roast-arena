@@ -10,7 +10,7 @@ from pathlib import Path
 
 from .schemas import ReviewRun
 
-PROMPT_VERSION = "v1.0"
+PROMPT_VERSION = "v1.1"  # v1.1: critics also name strengths
 DEFAULT_LOG = Path("runs.jsonl")
 
 

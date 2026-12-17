@@ -4,6 +4,7 @@
 """
 
 import csv
+import re
 import io
 import time
 import typing
@@ -21,7 +22,7 @@ from arena.llm import model_label
 from arena.models import client_for, display_name, id_for, load_judge, load_models
 from arena.report import to_markdown
 from arena.review import run_review
-from arena.runlog import all_runs, append_run, local_time, runs_for
+from arena.runlog import all_runs, append_run, local_time, runs_for, session_id
 from arena.schemas import Context, Evidence, PriorityFit, ReviewRun
 from arena.stages import ARTIFACT_TYPES, TYPE_HELP, stage_question
 from arena.panel import PANEL
@@ -331,83 +332,119 @@ def show_opinion(mid: str, entry: dict, model_name: str) -> None:
 
 
 # --- Consolidate findings -------------------------------------------------------------
-SECTION_STYLE = {"all": ("#b42318", "Strongest signal: fix these first."),
-                 "some": ("#dc6803", "Likely real. Check why the others missed it."),
-                 "one": ("#1d4ed8", "Raised by one model only. Easy to miss, and often the most valuable.")}
-NUMBER_WORDS = {2: "Two", 3: "Three", 4: "Four", 5: "Five"}
+TAGS = {"good": ("#ecfdf3", "#067647"), "fix": ("#fef3f2", "#b42318"), "one": ("#eff4ff", "#1d4ed8"),
+        "ask": ("#f4f3ff", "#5925dc"), "open": ("#fff6ed", "#c4320a")}
 
 
 def model_name(mid: str) -> str:
     return BY_ID[mid].name if mid in BY_ID else mid
 
 
-def section_title(section: str, total: int) -> str:
-    if section == "one":
-        return "Unique catches"
-    if section == "all":
-        return "Both raised" if total == 2 else f"All {NUMBER_WORDS.get(total, total).lower()} raised"
-    return "Some raised" if total > 3 else "Two raised"
+def cite_text(cites: list) -> str:
+    return " · ".join(f"{model_name(c.model)} {c.finding_id}" for c in cites)
 
 
-def consolidation_html(c: cons.Consolidation) -> str:
+def tag_html(text: str, kind: str) -> str:
+    bg, fg = TAGS[kind]
+    return f'<span class="pra-tag" style="background:{bg};color:{fg}">{escape(text)}</span>'
+
+
+def detail_row(text: str, tags: str, more: str, extra: str = "") -> str:
+    """One line; click it to open its quote and citations."""
+    return (f'<details class="pra-row"><summary><span class="pra-rtext">{escape(text)}</span>{extra}{tags}</summary>'
+            f'<div class="pra-rmore">{more}</div></details>')
+
+
+def sources_html(quote: str | None, cites: list) -> str:
+    q = f'<div class="pra-cquote">“{escape(quote)}”</div>' if quote else ""
+    return f'{q}<code>{escape(cite_text(cites))}</code>'
+
+
+def issue_tag(issue, total: int) -> str:
+    return f"{len(issue.models)} of {total}" if issue.section != "one" else model_name(issue.models[0])
+
+
+def md_safe(text: str) -> str:
+    return re.sub(r"([\\`*_\[\]#<>|~$])", r"\\\1", text)
+
+
+def show_consolidation(c: cons.Consolidation, where: str, versions: dict[str, int]) -> None:
+    """The crisp view: bottom line, what's working, the top three fixes (ticked as you go), open questions, next move."""
     total = len(c.run_ids)
-    models = list(c.run_ids)
-    chips = [(c.count("all"), "shared by all", "shared by all", "#fef3f2", "#b42318"),
-             (c.count("some"), "shared by some", "shared by some", "#fff6ed", "#c4320a"),
-             (c.count("one"), "unique catch", "unique catches", "#eff4ff", "#1d4ed8"),
-             (len(c.disagreements), "disagreement", "disagreements", "#f4f3ff", "#5925dc")]
-    chip_html = "".join(f'<span class="pra-cchip" style="background:{bg};color:{fg}">{n} {escape(one if n == 1 else many)}</span>'
-                        for n, one, many, bg, fg in chips if n)
-    head = "".join(f"<span>{escape(model_name(m))}</span>" for m in models)
-    rows = []
-    for row in c.grid:
-        cells = "".join(
-            f'<span class="{"pra-gap" if not row.counts.get(m) else ""}"><i style="background:'
-            f'{"#e4e7ec" if not row.counts.get(m) else "#d92d20" if row.counts[m] > 1 else "#f97066"}"></i>'
-            f'{"nothing" if not row.counts.get(m) else str(row.counts[m]) + (" finding" if row.counts[m] == 1 else " findings")}</span>'
-            for m in models)
-        rows.append(f'<div class="pra-grow" style="grid-template-columns:1.6fr repeat({total},1fr)">'
-                    f'<span><em>{escape(row.critic)} · </em>{escape(row.area)}</span>{cells}</div>')
-    grid = (f'<div class="pra-ctitle">Where they looked</div><div class="pra-grid">'
-            f'<div class="pra-grow pra-ghead" style="grid-template-columns:1.6fr repeat({total},1fr)"><span>Critic · area</span>{head}</div>'
-            f'{"".join(rows)}</div><div class="pra-cnote">Counts findings per area. A gap means that model raised '
-            "nothing there, not that the area is fine.</div>")
-    sections = []
-    for section in ("all", "some", "one"):
-        items = [i for i in c.issues if i.section == section]
-        if not items:
-            continue
-        color, note = SECTION_STYLE[section]
-        cards = []
-        for i in items:
-            cites = "".join(f'<code>{escape(model_name(x.model))} {escape(x.finding_id)}</code>' for x in i.cites)
-            missed = [model_name(m) for m in models if m not in i.models]
-            missed_html = (f'<span class="pra-missed">Not raised by {escape(" or ".join(missed))}</span>'
-                           if section == "some" and missed else "")
-            quote = f'<div class="pra-cquote">“{escape(i.quote)}”</div>' if i.quote else ""
-            cards.append(f'<div class="pra-citem" style="border-left-color:{color}"><div class="pra-ctext">{escape(i.summary)}</div>'
-                         f'{quote}<div class="pra-cites">{cites}{missed_html}</div></div>')
-        sections.append(f'<div class="pra-csec"><div class="pra-csec-head"><i style="background:{color}"></i>'
-                        f'<b>{section_title(section, total)}</b><span>{note}</span></div>{"".join(cards)}</div>')
-    if c.disagreements:
-        cards = []
-        for d in c.disagreements:
-            sides = "".join(f'<div class="pra-cside"><b>{escape(model_name(x.model))} ({escape(x.finding_id)}):</b> '
-                            f'{escape(x.says)}</div>' for x in d.sides)
-            cards.append(f'<div class="pra-citem" style="border-left-color:#7a5af8"><div class="pra-ctext">{escape(d.question)}</div>'
-                         f'<div class="pra-csides">{sides}</div><div class="pra-csettle"><b>To settle it:</b> {escape(d.settle)}</div></div>')
-        sections.append('<div class="pra-csec"><div class="pra-csec-head"><i style="background:#7a5af8"></i>'
-                        '<b>Where they disagree</b><span>Both sides kept. Nothing is decided for you.</span></div>'
-                        f'{"".join(cards)}</div>')
-    warnings = "".join(f'<div class="pra-cwarn">⚠ {escape(w)}</div>' for w in c.warnings)
-    issues = len(c.issues)
-    return (f'<div class="pra-cons"><div class="pra-chead"><div><div class="pra-label">All findings consolidated</div>'
-            f'<div class="pra-cbig">{c.finding_count} findings from {total} models → {issues} '
-            f'{"issue" if issues == 1 else "issues"} to cover</div>'
-            f'<div class="pra-cnote">Written by {escape(model_label(c.judge_model))} with the models hidden as letters. '
-            f'Every citation was checked against the original findings.</div></div><div class="pra-cchips">{chip_html}</div></div>'
-            f'{warnings}{grid}{"".join(sections)}'
-            f'<div class="pra-cnext"><div>Combined next move</div><p>{escape(c.next_move)}</p></div></div>')
+    names = ", ".join(model_name(m) for m in c.run_ids)
+    verdict = c.majority_verdict()
+    agree = sum(1 for v in c.verdicts.values() if v == verdict)
+    sub = (f"{agree} of {total} {'model says' if agree == 1 else 'models say'} {verdict} · " if verdict else "") + \
+        f"{c.finding_count} findings → {len(c.issues)} {'point' if len(c.issues) == 1 else 'points'}"
+    with st.container(key=f"crisp_{where}"):
+        roast = f'<div class="pra-roast">“{escape(c.roast_line)}”</div>' if c.roast_line else ""
+        progress = ""
+        if c.progress:
+            landed, still = len(c.progress.landed), len(c.progress.still_open)
+            new = sum(1 for i in c.issues if not i.carried)
+            label = f"V{versions[c.progress.session_id]}" if c.progress.session_id in versions else "the earlier version"
+            progress = (f'<div class="pra-progress"><b>Since {label}:</b> ✓ {landed} of {landed + still} fixes landed'
+                        f' · {still} still open · {new} new</div>')
+        warnings = "".join(f'<div class="pra-cwarn">⚠ {escape(w)}</div>' for w in c.warnings)
+        html(f'<div class="pra-label">Consolidated · {escape(names)}</div>{roast}'
+             f'<div class="pra-bottom">{escape(c.bottom_line())}</div><div class="pra-cnote">{escape(sub)}</div>'
+             f'{progress}{warnings}')
+
+        good = c.agreed_strengths()
+        if good:
+            rows = "".join(detail_row(x.summary, tag_html(f"{len(x.models)} of {total}", "good"),
+                                      sources_html(x.quote, x.cites)) for x in good)
+            html(f'<div class="pra-sec"><i style="background:#ecfdf3;color:#067647">✓</i><b>What\'s working</b>'
+                 f'<span>two or more models agree</span></div>{rows}')
+
+        fixes = c.fixes()
+        done = cons.ticked(c.key)
+
+        def tick_box(issue, n: int) -> None:
+            tags = f" :{'red' if issue.section != 'one' else 'blue'}-background[{issue_tag(issue, total)}]"
+            if c.progress:
+                tags += " :orange-background[still open]" if issue.carried else " :gray-background[new]"
+            st.checkbox(md_safe(issue.summary) + tags, value=issue.summary in done, key=f"tick_{where}_{c.key}_{n}",
+                        help=(f"“{issue.quote}”  \n" if issue.quote else "") + cite_text(issue.cites),
+                        on_change=lambda i=issue, k=f"tick_{where}_{c.key}_{n}": cons.set_ticked(c.key, i.summary, ss[k]))
+
+        ticked_count = sum(1 for i in fixes if i.summary in done)
+        top_title = "If you fix only three things" if len(fixes) > 3 else "What to fix"
+        html(f'<div class="pra-sec"><i style="background:#fef3f2;color:#b42318">!</i><b>{top_title}</b>'
+             f'<span>{ticked_count} of {len(fixes)} ticked · hover the ? for sources</span></div>')
+        for n, issue in enumerate(fixes[:3]):
+            tick_box(issue, n)
+        if len(fixes) > 3:
+            with st.expander(f"Show all {len(fixes)} fixes"):
+                for n, issue in enumerate(fixes[3:], start=3):
+                    if issue.section == "one" and (n == 3 or fixes[n - 1].section != "one"):
+                        st.caption("Worth a look: raised by one model only")
+                    tick_box(issue, n)
+
+        if c.questions:
+            rows = []
+            for q in c.questions:
+                tag = ("models split" if q.sides else f"{q.asked_by} critics asked" if q.asked_by > 1 else "1 critic asked")
+                more = "".join(f"<div><b>{escape(model_name(x.model))} ({escape(x.finding_id)}):</b> {escape(x.says)}</div>"
+                               for x in q.sides) or sources_html(None, q.cites)
+                ask = f'<span class="pra-ask">→ {escape(q.ask)}</span>' if q.ask else ""
+                rows.append(detail_row(q.question, tag_html(tag, "ask"), more, ask))
+            html('<div class="pra-sec"><i style="background:#f4f3ff;color:#5925dc">?</i><b>Open questions</b>'
+                 f'<span>decide before building</span></div>{"".join(rows)}')
+        html(f'<div class="pra-cnext"><div>Next move</div><p>{escape(c.next_move)}</p></div>'
+             f'<div class="pra-cfoot">Click a line or hover the ? for sources. Judged blind: models shown as letters. '
+             f'Every citation checked. Written by {escape(model_label(c.judge_model))}.</div>')
+
+
+def consolidate_entry(n: int, where: str, extra: str = "") -> None:
+    """The invitation to consolidate, shown under the opinions."""
+    with st.container(key=f"cons_entry_{where}", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        html(f'<div class="pra-entry"><b>See all {n} opinions as one list</b>'
+             f"<span>What's working, what to fix, and open questions. Every point cited.{escape(extra)}</span></div>")
+        with st.container(width="content"):
+            st.button("Consolidate findings", key=f"consolidate_{where}", type="primary", disabled=not JUDGE.available(),
+                      on_click=ask_to_consolidate, args=(where,))
+            st.caption(f"1 call with {JUDGE.name} · about 20 seconds")
 
 
 cons_target = None  # (runs, run_ids, box) to consolidate at the end of the script, when asked from the top
@@ -428,17 +465,15 @@ if shown or running:
                 run_ids = {mid: shown[mid]["run_id"] for mid in ids}
                 saved = cons.find(run_ids)
                 if saved:
-                    html(consolidation_html(saved))
+                    show_consolidation(saved, "live", hist.version_numbers(all_runs()))
                 else:
-                    with st.container(horizontal=True, vertical_alignment="center", key="cons_row"):
-                        st.button("Consolidate findings", key="consolidate", disabled=not JUDGE.available(),
-                                  on_click=ask_to_consolidate, args=("live",))
-                        st.caption(f"One list of everything the {len(ids)} models found: shared issues, unique catches and "
-                                   f"disagreements. 1 extra call with {JUDGE.name}, about 20 seconds.")
+                    consolidate_entry(len(ids), "live")
                     if ss.get("consolidate_where") != "past" and (err := ss.pop("cons_error", None)):
                         st.error(f"Consolidating did not work: {err}")
                     cons_box = st.empty()
-                    cons_target = ({mid: shown[mid]["run"] for mid in ids}, run_ids, cons_box)
+                    meta = {"session_id": session_id(artifact_text), "artifact_name": shown[ids[0]]["name"],
+                            "artifact_type": artifact_type}
+                    cons_target = ({mid: shown[mid]["run"] for mid in ids}, run_ids, cons_box, meta)
         if ids:
             active = ss.get("active") if ss.get("active") in ids else ids[0]
             with st.container(key="models"):
@@ -667,18 +702,17 @@ if history:
                 with st.container(key="slot_consolidate_past"):
                     saved = cons.find(past_ids)
                     if saved:
-                        html(consolidation_html(saved))
+                        show_consolidation(saved, "past", hist.version_numbers(history))
                     else:
-                        with st.container(horizontal=True, vertical_alignment="center", key="cons_row_past"):
-                            st.button("Consolidate findings", key="consolidate_past", disabled=not JUDGE.available(),
-                                      on_click=ask_to_consolidate, args=("past",))
-                            extra = (" Only the latest run of each model is used." if len(per_model) < len(opened) else "")
-                            st.caption(f"One list of everything the {len(per_model)} models found: shared issues, unique "
-                                       f"catches and disagreements. 1 extra call with {JUDGE.name}, about 20 seconds.{extra}")
+                        consolidate_entry(len(per_model), "past",
+                                          " Only the latest run of each model is used." if len(per_model) < len(opened) else "")
                         if ss.get("consolidate_where") == "past" and (err := ss.pop("cons_error", None)):
                             st.error(f"Consolidating did not work: {err}")
                         past_box = st.empty()
-                        cons_target_past = ({mid: past[r["run_id"]] for mid, r in per_model.items()}, past_ids, past_box)
+                        first = opened[-1]
+                        meta = {"session_id": first.get("session_id", ""), "artifact_name": first.get("artifact_name", ""),
+                                "artifact_type": first.get("artifact_type", "")}
+                        cons_target_past = ({mid: past[r["run_id"]] for mid, r in per_model.items()}, past_ids, past_box, meta)
             with st.container(key="models_past"):
                 tabs = st.tabs([label(r) for r in opened], default=label(opened[-1]),
                                key=f"past_{'-'.join(r['run_id'] for r in opened)}")
@@ -695,13 +729,17 @@ where = ss.pop("consolidate_now", None)
 target = cons_target if where == "live" else cons_target_past if where == "past" else None
 if target and not run_clicked:
     ss["consolidate_where"] = where
-    runs_to_join, ids_to_join, cons_box = target
+    runs_to_join, ids_to_join, cons_box, meta = target
+    versions_now = hist.version_numbers(all_runs())
+    earlier = cons.earlier_version(meta["session_id"], meta["artifact_name"], meta["artifact_type"])
+    if earlier and versions_now.get(earlier.session_id, 0) >= versions_now.get(meta["session_id"], 0):
+        earlier = None  # only an older version counts as "earlier"
     cons_box.markdown(progress_html(f"Consolidating {len(runs_to_join)} opinions…",
                                     "The models are hidden as letters, so the judge can't tell which is its own.",
                                     [("referee", f"{JUDGE.name} groups the findings", "busy")]),
                       unsafe_allow_html=True)
     try:
-        result = cons.consolidate(client_for(JUDGE), JUDGE.model_id, runs_to_join, ids_to_join)
+        result = cons.consolidate(client_for(JUDGE), JUDGE.model_id, runs_to_join, ids_to_join, earlier=earlier, **meta)
         cons.save(result)
     except Exception as e:  # shown above the button after the rerun
         ss["cons_error"] = f"{type(e).__name__}: {e}"

@@ -1,36 +1,47 @@
 You are consolidating reviews of one product artifact. Several reviewers,
 called A, B and C (or A and B), each reviewed the same text on their own and
-did not see each other's work. Each finding has an ID such as A:SEC-1, where
-the letter is the reviewer.
+did not see each other's work. IDs start with the reviewer's letter:
+findings look like A:SEC-1, strengths like A:SEC-S1, questions like A:SEC-Q.
 
-Your job is to turn all their findings into one list of issues the author
-must cover, so nothing is missed. You are not judging the reviewers.
+Your job is one short, plain list the author can act on. You are not judging
+the reviewers, and you never say which reviewer is right.
 
-- Put findings that make the same point in one group, even when they are
-  worded differently or filed under different areas. Group by the underlying
-  problem, not by topic: "pasted keys are unsafe" and "no audit log of
-  settings changes" are different problems even though both are security.
-- Every finding must appear in exactly one group. A finding that no other
-  reviewer shares is a group of one. Do not drop any finding, and do not use
-  the same finding twice.
-- Write each group's summary as one plain sentence describing the problem.
-- List contradictions: findings that make opposite claims about the same
-  thing (for example, one says a step is safe and another says it is not).
-  For each, state the question, what each side says with its finding ID,
-  and the one check that would settle it. Never say which side is right.
-  A contradiction's findings still belong to their groups as well.
-- Write one combined next move: one or two sentences that cover every issue
-  raised by more than one reviewer and every contradiction. Do not side with
-  any reviewer.
-- Do not add problems of your own. Work only from the findings given.
-- Never mention or guess which AI model a reviewer is.
+Grouping
+- Put findings that make the same point in one group, even when worded
+  differently or filed under different areas. Group by the underlying
+  problem, not the topic.
+- Every finding must be in exactly one group. A finding nobody else shares is
+  a group of one. Never drop a finding or use it twice.
+- Do the same for strengths: every strength in exactly one strength group.
 
-Reply with one JSON object and nothing else, in this shape:
+Open questions
+- Merge the reviewers' questions that ask the same thing. Keep at most 4,
+  preferring questions several reviewers asked.
+- Add a question for every contradiction: findings that make opposite claims
+  about the same thing. Give each side with its finding ID. Do not pick one.
+- For each question, say who can answer it in 4 words or fewer, such as
+  "ask security" or "ask 2 customers".
+
+Writing rules (strict)
+- Every summary and question: 12 words or fewer, one line.
+- A fix starts with a verb: "Replace pasted keys with a granted role."
+- A strength is a plain statement: "Clear scope: export to the customer's storage."
+- Plain words. Never use: crucial, robust, leverage, ensure, seamless,
+  comprehensive, holistic, streamline, delve, "it's important to note".
+- roast_line: one punchy line, 15 words or fewer, about the issue most
+  reviewers raised. Witty, not mean. Never name or guess an AI model.
+- next_move: 30 words or fewer, covering the shared fixes and open questions.
+- Do not add problems or strengths of your own.
+
+{previous_rules}Reply with one JSON object and nothing else, in this shape:
 {
-  "groups": [{"summary": "one sentence", "finding_ids": ["A:SEC-1", "B:SEC-2"]}],
-  "contradictions": [{"question": "one short question",
-                      "sides": [{"finding_id": "A:UX-1", "says": "one sentence"},
-                                {"finding_id": "B:UX-1", "says": "one sentence"}],
-                      "settle": "one sentence"}],
-  "next_move": "one or two sentences"
+  "groups": [{"summary": "fix, 12 words max", "finding_ids": ["A:SEC-1", "B:SEC-2"]}],
+  "strengths": [{"summary": "12 words max", "strength_ids": ["A:BUS-S1", "C:UX-S1"]}],
+  "open_questions": [{"question": "12 words max", "ask": "who answers",
+                      "source_ids": ["A:SEC-Q", "B:UX-1"],
+                      "sides": [{"finding_id": "A:UX-1", "says": "12 words max"},
+                                {"finding_id": "B:UX-1", "says": "12 words max"}]}],
+  "roast_line": "15 words max",
+  "next_move": "30 words max"{previous_shape}
 }
+"sides" is only for contradictions; otherwise use an empty list.
