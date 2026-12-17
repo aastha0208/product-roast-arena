@@ -3,6 +3,8 @@
     python -m streamlit run app.py
 """
 
+import csv
+import io
 import time
 import typing
 from html import escape
@@ -16,7 +18,7 @@ from arena.llm import model_label
 from arena.models import client_for, display_name, load_models
 from arena.report import to_markdown
 from arena.review import run_review
-from arena.runlog import append_run, runs_for
+from arena.runlog import all_runs, append_run, local_time, runs_for
 from arena.schemas import Context, Evidence, PriorityFit, ReviewRun
 from arena.stages import ARTIFACT_TYPES, TYPE_HELP, stage_question
 from arena.panel import PANEL
@@ -325,27 +327,51 @@ if shown or running:
                         show_opinion(mid, shown[mid])
 
 # --- Your runs on this text -------------------------------------------------------
+def run_model(r: dict) -> str:
+    models = r.get("models") or {}
+    return display_name(models.get("referee") or next(iter(models.values()), ""), MODELS)
+
+
+def run_row(r: dict) -> dict:
+    return {
+        "Run": r.get("run_id", ""),
+        "Model": run_model(r),
+        "Mode": "Deep" if r.get("mode") == "panel" else "Quick",
+        "Findings": r.get("finding_count", 0),
+        "Verdict": r.get("verdict_shown") or "none",
+        "Time (s)": r.get("seconds", 0),
+    }
+
+
 runs = runs_for(artifact_text) if artifact_text.strip() else []
 if runs:
     st.write("")
     with st.container(key="runs"):
         html('<div class="pra-runs-title">Your runs on this text</div>'
              '<div class="pra-runs-note">Every model and mode you have tried on this exact text.</div>')
-        st.dataframe(
-            [
-                {
-                    "Run": r["run_id"],
-                    "Model": display_name(r["models"].get("referee") or next(iter(r["models"].values()), ""), MODELS),
-                    "Mode": "Deep" if r["mode"] == "panel" else "Quick",
-                    "Findings": r["finding_count"],
-                    "Verdict": r["verdict_shown"] or "none",
-                    "Time (s)": r["seconds"],
-                }
-                for r in reversed(runs)
-            ],
-            hide_index=True,
-            width="stretch",
-        )
+        st.dataframe([run_row(r) for r in reversed(runs)], hide_index=True, width="stretch")
+
+# --- All runs ------------------------------------------------------------------------
+history = all_runs()
+if history:
+    texts = len({r.get("session_id") for r in history})
+    rows = [
+        {"Date": local_time(r.get("timestamp", "")), "Name": r.get("artifact_name", ""),
+         "Type": r.get("artifact_type", "")} | run_row(r) | {"Text ID": r.get("session_id", "")}
+        for r in reversed(history)
+    ]
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=list(rows[0]))
+    writer.writeheader()
+    writer.writerows(rows)
+    st.write("")
+    with st.expander(f"All runs · {len(history)} {'run' if len(history) == 1 else 'runs'} on "
+                     f"{texts} {'text' if texts == 1 else 'texts'}", key="all_runs"):
+        html('<div class="pra-runs-note">Everything you have roasted, newest first. Runs with the same '
+             'Text ID were on exactly the same text. Click a column to sort it.</div>')
+        st.dataframe(rows, hide_index=True, width="stretch")
+        st.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
+                           mime="text/csv", key="dl_all_runs")
 
 
 # --- Run, with live progress (last, so everything above stays on screen meanwhile) ---

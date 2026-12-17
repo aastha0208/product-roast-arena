@@ -63,3 +63,24 @@ def runs_for(artifact_text: str, path: Path = DEFAULT_LOG) -> list[dict]:
         if record.get("session_id") == sid:
             runs.append(record)
     return runs
+
+
+def all_runs(path: Path = DEFAULT_LOG) -> list[dict]:
+    """Every logged run, oldest first. Lines that are not valid JSON are skipped."""
+    if not path.exists():
+        return []
+    runs = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            runs.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return runs
+
+
+def local_time(timestamp: str) -> str:
+    """A logged UTC timestamp as local date and time, e.g. '2026-12-16 21:04'."""
+    try:
+        return datetime.fromisoformat(timestamp).astimezone().strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return ""

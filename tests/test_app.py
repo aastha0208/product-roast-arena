@@ -95,3 +95,25 @@ def test_model_label_is_readable():
 
     assert model_label("claude-sonnet-5-5") == "Claude Sonnet 5.5"
     assert model_label("gpt-5.1") == "GPT 5.1"
+
+
+def test_all_runs_lists_every_text_and_skips_broken_lines(monkeypatch, tmp_path):
+    from arena.runlog import all_runs, local_time
+
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    monkeypatch.chdir(tmp_path)
+    log = tmp_path / "runs.jsonl"
+    append_run(sample_run(), "Audit export", ARTIFACT, "m", path=log)
+    append_run(sample_run("Proceed"), "Other spec", ARTIFACT + " Edited.", "m", path=log)
+    with log.open("a") as f:
+        f.write("not json\n")
+    assert len(all_runs(log)) == 2
+    assert local_time("not a time") == ""
+
+    at = AppTest.from_file(str(ROOT / "app.py")).run()  # nothing pasted: only All runs shows
+    assert not at.exception
+    assert at.expander[-1].label == "All runs · 2 runs on 2 texts"
+    table = at.dataframe[-1].value
+    assert list(table["Name"]) == ["Other spec", "Audit export"]  # newest first
+    assert {"Date", "Type", "Model", "Mode", "Verdict", "Text ID"} <= set(table.columns)
