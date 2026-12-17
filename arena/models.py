@@ -82,7 +82,7 @@ def client_for(choice: ModelChoice) -> llm.ChatClient:
 
 
 def display_name(model_id: str, models: list[ModelChoice]) -> str:
-    """Name for a logged model string, e.g. 'gpt-6.3-astra' or '~openai/gpt-sol-latest' -> 'GPT'."""
+    """Name for a logged model string, e.g. 'gpt-6.2-sol' or '~openai/gpt-sol-latest' -> 'GPT'."""
     for m in models:
         if model_id in {m.model_id, m.model, m.openrouter_model} - {""}:
             return m.name

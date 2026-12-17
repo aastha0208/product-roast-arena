@@ -41,7 +41,7 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 
 - **At launch: Claude, GPT and Gemini.** Llama and Mistral come later, once they handle the JSON format reliably.
 - Each model uses its maker's key: Claude on `LLM_API_KEY`, GPT on `OPENAI_API_KEY`, Gemini on `GEMINI_API_KEY` (Google AI Studio has a free tier). If a model's own key is missing and `OPENROUTER_API_KEY` is set, it goes through OpenRouter instead.
-- Models are listed in a config file: display name, provider, model ID and an optional OpenRouter fallback. Defaults: `gpt-6.3-astra` (OpenAI's recommended flagship) and `gemini-flash-latest` (an auto-updating alias on the free tier).
+- Models are listed in a config file: display name, provider, model ID and an optional OpenRouter fallback. Defaults: `gpt-6.2-sol` (strong, and a quarter of the price of the flagship `gpt-6.3-astra`) and `gemini-flash-latest` (an auto-updating alias on the free tier).
 - Without its key, a model shows "(needs OpenAI key)" or "(needs Gemini key)" in the list and the button is disabled with a hint on how to add it.
 
 ## Cost and time

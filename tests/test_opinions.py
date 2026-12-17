@@ -82,7 +82,7 @@ def test_models_come_from_the_config_file(monkeypatch):
     assert (gpt.provider, gpt.key_name, gpt.needs) == ("openai", "OPENAI_API_KEY", "OpenAI key")
     assert (gemini.provider, gemini.key_name, gemini.needs) == ("google", "GEMINI_API_KEY", "Gemini key")
     assert not gpt.available() and gpt.route is None
-    assert display_name("gpt-6.3-astra", models) == "GPT"
+    assert display_name("gpt-6.2-sol", models) == "GPT"
     assert display_name("~google/gemini-pro-latest", models) == "Gemini Pro Latest"  # unknown: readable label
     assert display_name("claude-sonnet-5-5", models) == "Claude"
 
@@ -93,7 +93,7 @@ def test_direct_keys_come_first_and_openrouter_is_a_fallback(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "or")
     assert gpt.route == "openrouter" and gpt.model_id == "~openai/gpt-sol-latest" and gpt.via == "OpenRouter key"
     monkeypatch.setenv("OPENAI_API_KEY", "oa")
-    assert gpt.route == "direct" and gpt.model_id == "gpt-6.3-astra" and gpt.via == "OpenAI key"
+    assert gpt.route == "direct" and gpt.model_id == "gpt-6.2-sol" and gpt.via == "OpenAI key"
     monkeypatch.setenv("GEMINI_API_KEY", "gm")
     assert gemini.route == "direct" and gemini.model_id == "gemini-flash-latest"
 

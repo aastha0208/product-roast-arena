@@ -18,7 +18,7 @@ model = ""  # empty: use LLM_MODEL from .env
 id = "gpt"
 name = "GPT"
 provider = "openai"
-model = "gpt-6.3-astra"  # OpenAI's recommended flagship; it has no auto-updating alias
+model = "gpt-6.2-sol"  # strong and a quarter of the price of the flagship (gpt-6.3-astra); matches the OpenRouter fallback family
 openrouter_model = "~openai/gpt-sol-latest"
 
 [[model]]
