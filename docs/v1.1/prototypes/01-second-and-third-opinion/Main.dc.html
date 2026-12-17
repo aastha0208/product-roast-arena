@@ -60,7 +60,7 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 <span style="font-size: 12px; font-weight: 700; color: #5b6475; letter-spacing: .06em; text-transform: uppercase">Do the models agree?</span>
 <span style="font-size: 15px; font-weight: 700">{{summary}}</span>
 </div>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px">
 <sc-for list="{{strip}}" as="s" hint-placeholder-count="3">
 <sc-if value="{{s.added}}" hint-placeholder-val="{{ true }}">
 <div style="border: 1px solid #e4e7ec; border-radius: 12px; padding: 12px 14px; background: {{s.bg}}; display: flex; flex-direction: column; gap: 4px">
@@ -156,19 +156,22 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 <section style="background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
 <div style="flex: 1 1 260px">
 <div style="font-size: 16px; font-weight: 700">Want another opinion?</div>
-<div style="font-size: 13px; color: #5b6475">Runs the same text on another model. Uses your OpenRouter key · {{opinionCost}}</div>
+<div style="font-size: 13px; color: #5b6475">Runs the same text on the model you pick. Uses your OpenRouter key · {{opinionCost}}</div>
 </div>
-<sc-if value="{{showGpt}}" hint-placeholder-val="{{ true }}">
-<button onClick="{{addGpt}}" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #d92d20; color: #fff; font-size: 14px; font-weight: 700">Second opinion: GPT</button>
-</sc-if>
-<sc-if value="{{showGemini}}" hint-placeholder-val="{{ true }}">
-<button onClick="{{addGemini}}" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #d0d5dd; background: #fff; color: #1d2433; font-size: 14px; font-weight: 700">{{geminiLabel}}</button>
+<sc-if value="{{canAsk}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<label for="model" style="font-size: 14px; font-weight: 600; color: #344054">Ask</label>
+<select id="model" value="{{pickId}}" onChange="{{pickModel}}" style="height: 44px; min-width: 150px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; background: #fff">
+<sc-for list="{{choices}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.name}}</option></sc-for>
+</select>
+<button onClick="{{ask}}" style="height: 44px; padding: 0 20px; border-radius: 10px; border: 0; background: #d92d20; color: #fff; font-size: 14px; font-weight: 700">Get another opinion</button>
+</div>
 </sc-if>
 <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
 <span class="pra-pulse" style="font-size: 14px; font-weight: 600; color: #93370d">Asking {{runningName}}…</span>
 </sc-if>
 <sc-if value="{{allDone}}" hint-placeholder-val="{{ false }}">
-<span style="font-size: 14px; font-weight: 600; color: #067647">All three opinions are in.</span>
+<span style="font-size: 14px; font-weight: 600; color: #067647">Every model on the list has answered.</span>
 <button onClick="{{reset}}" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #d0d5dd; background: #fff; font-size: 14px; font-weight: 600">Start over</button>
 </sc-if>
 </section>
@@ -176,7 +179,7 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["first","asking","second","third","compare"],"default":"first"},"$preview":{"width":1280,"height":1400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"step":{"editor":"enum","options":["first","asking","second","third","compare"],"default":"first"},"$preview":{"width":1280,"height":1460}}'>
 class Component extends DCLogic {
   constructor(p) {
     super(p);
@@ -211,9 +214,17 @@ class Component extends DCLogic {
       gemini: { name: 'Gemini', verdict: 'Rework', gist: "Can't trust exports or pass review yet.",
         tension: "Exports can't be trusted until failures are visible, and setup can't pass a security review with pasted keys.",
         fixes: ['Design failure handling and backfill first.', 'Move to a role-based connection.', 'Limit export size for large tenants.'],
-        critics: crit(['Major','Critical','Major','Major'], ['Big customers will block this setup.', 'A failed export leaves a silent hole.', 'Too many settings before the first export.', 'Who can redirect the audit log?']) }
+        critics: crit(['Major','Critical','Major','Major'], ['Big customers will block this setup.', 'A failed export leaves a silent hole.', 'Too many settings before the first export.', 'Who can redirect the audit log?']) },
+      llama: { name: 'Llama', verdict: 'Rework', gist: 'Setup and failures both need a redesign.',
+        tension: 'Admins want a quick setup, but pasted keys and silent failures make the export unsafe to rely on.',
+        fixes: ['Use a role the customer grants instead of keys.', 'Show export status and failures in settings.', 'Filter personal data by default.'],
+        critics: crit(['Minor','Major','Major','Critical'], ['Fine if big customers ask.', 'Failures need to be loud.', 'Give me a test button first.', 'Raw keys in a form? No.']) },
+      mistral: { name: 'Mistral', verdict: 'Proceed with conditions', gist: 'Build it, with security fixes first.',
+        tension: 'The feature is simple to build, but security review will block it unless credentials change.',
+        fixes: ['Replace pasted keys before launch.', 'Add retry alerts.', 'Document the export fields.'],
+        critics: crit(['Minor','Minor','Minor','Major'], ['Useful for compliance buyers.', 'Retries are fine with alerts.', 'Needs sensible defaults.', 'Fix the keys and it passes.']) }
     };
-    const order = ['claude','gpt','gemini'];
+    const order = ['claude','gpt','gemini','llama','mistral'];
     const added = this.state.added;
     const has = (id) => added.includes(id);
     const running = this.state.running;
@@ -223,10 +234,12 @@ class Component extends DCLogic {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.setState((st) => ({ added: [...st.added, id], active: id, running: null })), 2400);
     };
-    const strip = order.map((id) => {
+    const strip = [...added, ...(running ? [running] : [])].map((id) => {
       const m = M[id];
-      return { name: m.name, verdict: m.verdict, gist: m.gist, bg: V[m.verdict].bg, fg: V[m.verdict].fg, added: has(id), running: running === id, missing: !has(id) && running !== id };
+      return { name: m.name, verdict: m.verdict, gist: m.gist, bg: V[m.verdict].bg, fg: V[m.verdict].fg, added: has(id), running: running === id, missing: false };
     });
+    const remaining = order.filter((id) => !has(id) && id !== running);
+    const pickId = remaining.includes(this.state.pick) ? this.state.pick : remaining[0];
     const verdicts = added.map((id) => M[id].verdict);
     const counts = {};
     verdicts.forEach((v) => { counts[v] = (counts[v] || 0) + 1; });
@@ -244,16 +257,18 @@ class Component extends DCLogic {
       modeHint: deep ? 'Deep roast: each critic reviews on its own, then The Referee decides.' : 'Quick roast: four critics in one pass.',
       modeName: deep ? 'deep roast' : 'quick roast',
       opinionCost: deep ? 'deep roast · 5 calls · about 20 seconds' : 'quick roast · 1 call · about 10 seconds',
-      splitText: has('gemini')
-        ? 'GPT thinks the credentials problem can be fixed as a condition before engineering starts. Claude and Gemini think setup has to be redesigned first. Settle the credential model before anything else.'
-        : 'GPT thinks the credentials problem can be fixed as a condition before engineering starts. Claude thinks setup has to be redesigned first. Settle the credential model before anything else.',
+      splitText: Object.keys(counts).map((v) => {
+          const names = added.filter((id) => M[id].verdict === v).map((id) => M[id].name);
+          return names.join(' and ') + (names.length > 1 ? ' say ' : ' says ') + v + '.';
+        }).join(' ') + ' The disagreement is whether pasted credentials can be fixed as a condition or need a redesign first. Settle that before anything else.',
       strip, summary, cur, pills,
       disagree: Object.keys(counts).length > 1,
       running: !!running, watching, notWatching: !watching, watchRunning: () => this.setState({ watching: true }), runningName: running ? M[running].name : '',
       progressRows: [['The Skeptical Buyer','#067647','done'],['The 3 AM Engineer','#1d4ed8','done'],['The Impatient User','#6d28d9','busy'],['The Gatekeeper','#b42318','busy'],['The Referee','#1d2433', deep ? 'wait' : 'busy']].map(([name, color, st]) => ({ name, color, done: st === 'done', busy: st === 'busy', wait: st === 'wait' })),
-      showGpt: !has('gpt') && !running, showGemini: !has('gemini') && !running, allDone: n === 3,
-      geminiLabel: has('gpt') ? 'Third opinion: Gemini' : 'Another opinion: Gemini',
-      addGpt: add('gpt'), addGemini: add('gemini'),
+      choices: remaining.map((id) => ({ id, name: M[id].name })),
+      pickId, canAsk: !running && remaining.length > 0, allDone: !running && remaining.length === 0,
+      pickModel: (e) => this.setState({ pick: e.target.value }),
+      ask: () => pickId && add(pickId)(),
       reset: () => { clearTimeout(this.timer); this.setState({ added: ['claude'], active: 'claude', running: null, deep }); }
     };
   }
