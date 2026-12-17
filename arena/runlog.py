@@ -32,6 +32,7 @@ def append_run(run: ReviewRun, artifact_name: str, artifact_text: str, model: st
         "artifact_name": artifact_name,
         "artifact_type": run.artifact_type,
         "artifact_hash": artifact_hash(artifact_text),
+        "artifact_text": artifact_text,  # so a past run can be reloaded; the log never leaves this computer
         "context": run.context.model_dump(),
         "mode": run.mode,
         "models": {c.persona_id: c.model for c in run.critics} | ({"referee": run.referee.model} if run.referee else {}),

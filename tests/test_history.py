@@ -48,3 +48,28 @@ def test_versions_show_how_the_verdict_changed():
     assert [g[0].split(" · ")[0] for g in cmp["groups"]] == ["Version 1", "Version 2"]
     worse = hist.compare([rec("r-1", "Proceed", "s-a"), rec("r-2", "Rework", "s-b")], {"s-a": 1, "s-b": 2}, label)
     assert worse["headline"].startswith("Worse") and worse["tone"] == "worse"
+
+
+def test_texts_are_found_by_text_id_and_old_runs_without_text_are_not():
+    runs = [rec("r-1", "Rework", "s-a"), rec("r-2", "Rework", "s-a") | {"artifact_text": "Spec v1"}]
+    assert hist.saved_text("s-a", runs) == "Spec v1"  # any run on that text that kept it
+    assert hist.saved_text("s-b", runs) is None
+
+
+def test_restored_opinions_are_the_latest_per_model_on_that_text_and_type():
+    runs = [rec("r-1", "Rework") | {"m": "claude"}, rec("r-2", "Proceed") | {"m": "gpt"},
+            rec("r-3", "Proceed") | {"m": "claude"}, rec("r-4", "Rework", type_="Idea") | {"m": "gemini"},
+            rec("r-5", "Rework", sid="s-2") | {"m": "gemini"}]
+    latest = hist.latest_per_model(runs, "s-1", "Specification", lambda r: r["m"])
+    assert {k: v["run_id"] for k, v in latest.items()} == {"claude": "r-3", "gpt": "r-2"}
+
+
+def test_logged_model_names_map_back_to_the_model_list(monkeypatch):
+    from arena.models import id_for, load_models
+    monkeypatch.setenv("LLM_MODEL", "claude-sonnet-5-5")
+    models = load_models()
+    assert id_for("claude-sonnet-5-5", models) == "claude"
+    assert id_for("claude-opus-5-5", models) == "claude"  # same family, e.g. after an upgrade
+    assert id_for("gpt-6.2-sol", models) == "gpt" and id_for("~openai/gpt-sol-latest", models) == "gpt"
+    assert id_for("gemini-flash-latest", models) == "gemini" and id_for("~google/gemini-pro-latest", models) == "gemini"
+    assert id_for("llama-4", models) is None

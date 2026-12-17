@@ -164,6 +164,10 @@ Edit your text and click **Roast it again** to see whether the fixes landed. Opi
 
 To see everything you have ever roasted, open **All runs** at the very bottom. It lists every run, newest first, with its date, name, model, mode and verdict, and **Download as CSV** saves the list for a spreadsheet. Runs with the same Text ID were on exactly the same text. Tick one or more runs in the first column to open them below the list, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear** starts over. Runs on exactly the same text answer **Do these runs agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
 
+To ask another model about a past text, tick its run and click **Get another opinion**. The text goes back into the paste box at the top, with its type, context and earlier opinions, and the models not yet asked come first in the list. If you ticked several versions, the newest one is loaded. Runs saved before this feature only kept a fingerprint of the text, so roast that text once more to make it reloadable.
+
+The run log (`runs.jsonl`) keeps the text of each run so it can be reloaded. It stays on your computer and is never uploaded to GitHub.
+
 ### If something goes wrong
 
 | What you see | What to do |

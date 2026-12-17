@@ -17,7 +17,7 @@ from arena.artifacts import derive_name, load_custom_types, save_custom_type
 from arena import history as hist
 from arena import opinions as op
 from arena.llm import model_label
-from arena.models import client_for, display_name, load_models
+from arena.models import client_for, display_name, id_for, load_models
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import all_runs, append_run, local_time, runs_for
@@ -76,6 +76,11 @@ if "artifact_type" not in st.session_state:
     st.session_state["artifact_type"] = "Specification"
 
 with st.container(key="input"):
+    if ss_note := st.session_state.pop("loaded_note", None):
+        st.success(ss_note, icon="✅")
+        st.iframe("<script>const m = window.parent.document.querySelector('[data-testid=\"stMain\"]')"
+                  " || window.parent.document.documentElement; m.scrollTo({top: 0, behavior: 'smooth'});</script>",
+                  height=1)
     with st.container(key="artifact_type_box"):
         choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type", help=TYPE_HELP)
     artifact_type = choice
@@ -84,12 +89,13 @@ with st.container(key="input"):
         artifact_type = c_new.text_input("Your own type", key="new_type", placeholder="e.g. Vendor evaluation").strip()
         c_save.button("Save", on_click=save_new_type, disabled=not artifact_type, help="Add it to the list for next time")
 
-    artifact_text = st.text_area("Paste it here", height=200, placeholder="Paste your idea, spec, pricing change or AI workflow.")
+    artifact_text = st.text_area("Paste it here", height=200, key="artifact_text",
+                                 placeholder="Paste your idea, spec, pricing change or AI workflow.")
 
     with st.expander("Optional context"):
         c1, c2 = st.columns(2)
-        evidence = c1.selectbox("Why do you think this is needed?", [NOT_SET, *typing.get_args(Evidence)])
-        fit = c2.selectbox("Fit with your current priority", [NOT_SET, *typing.get_args(PriorityFit)])
+        evidence = c1.selectbox("Why do you think this is needed?", [NOT_SET, *typing.get_args(Evidence)], key="evidence")
+        fit = c2.selectbox("Fit with your current priority", [NOT_SET, *typing.get_args(PriorityFit)], key="fit")
 
     # Opinions belong to one text and type. Editing either makes them stale.
     ss = st.session_state
@@ -392,6 +398,44 @@ def gist_of(run: ReviewRun | None) -> str:
     return run.referee.verdict.next_move if run and run.referee and run.referee.status == "ok" else ""
 
 
+def reload_text(r: dict) -> None:
+    """'Get another opinion': put a past text back in the arena with its type, context and earlier opinions."""
+    history_now = all_runs()
+    session, kind = r.get("session_id"), r.get("artifact_type", "")
+    text = hist.saved_text(session, history_now)
+    if not text:
+        return
+    types = [*ARTIFACT_TYPES, *load_custom_types()]
+    ss["artifact_text"] = text
+    if kind in types:
+        ss["artifact_type"] = kind
+    else:  # a type no longer in the list: offer it as your own type
+        ss["artifact_type"], ss["new_type"] = OTHER, kind
+    context = r.get("context") or {}
+    ss["evidence"] = context.get("evidence") or NOT_SET
+    ss["fit"] = context.get("priority_fit") or NOT_SET
+    latest = hist.latest_per_model(history_now, session, kind,
+                                   lambda x: id_for((x.get("models") or {}).get("referee") or "", MODELS))
+    restored = {}
+    for mid, x in latest.items():
+        try:
+            restored[mid] = {"run": ReviewRun.model_validate(x["run"]), "name": x.get("artifact_name", ""),
+                             "model": (x.get("models") or {}).get("referee", ""), "seconds": x.get("seconds", 0),
+                             "run_id": x["run_id"]}
+        except Exception:
+            continue
+    ss["opinions"] = restored
+    ss["opinion_key"] = (text, kind)
+    unasked = [m.id for m in MODELS if m.id not in restored]
+    ss["picked"] = unasked[0] if unasked else MODELS[0].id
+    ss["active"] = next(reversed(restored), None) if restored else None
+    ss["version"] = ss.get("version", 0) + 1
+    version = hist.version_numbers(history_now).get(session)
+    n = len(restored)
+    ss["loaded_note"] = (f"Loaded V{version} of {r.get('artifact_name', 'your text')} ({kind}), with {n} earlier "
+                         f"{'opinion' if n == 1 else 'opinions'}. Pick a model to add another.")
+
+
 def clear_history_pick() -> None:
     ss["hist_ver"] = ss.get("hist_ver", 0) + 1
     ss["hist_default"], ss["hist_lock"] = [], None
@@ -449,8 +493,26 @@ if history:
         st.dataframe(frame.style.apply(grey_other_specs, axis=1).format({"Time (s)": "{:.1f}"}), hide_index=True, width="stretch",
                      on_select="rerun", selection_mode="multi-row", key=table_key,
                      selection_default={"selection": {"rows": list(ss.get("hist_default", []))}})
-        st.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
-                           mime="text/csv", key="dl_all_runs")
+        # "Get another opinion" reloads the newest ticked text into the arena.
+        newest = newest_first[min(allowed)] if allowed else None
+        can_reload = bool(newest and hist.saved_text(newest.get("session_id"), history))
+        several = len({newest_first[i].get("session_id") for i in allowed}) > 1
+        version_no = hist.version_numbers(history).get(newest.get("session_id")) if newest else None
+        c_reload, c_csv, c_help = st.columns([1.3, 1.1, 4], vertical_alignment="center")
+        c_reload.button(f"Get another opinion on V{version_no}" if can_reload and several else "Get another opinion",
+                        type="primary", key="hist_reload", disabled=not can_reload, width="stretch",
+                        on_click=reload_text, args=(newest,) if newest else ())
+        c_csv.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
+                              mime="text/csv", key="dl_all_runs", width="stretch")
+        if not newest:
+            help_text = "Tick a run to reload its text."
+        elif not can_reload:
+            help_text = "This run was saved before texts were kept. Roast the same text once, and it can be reloaded."
+        elif several:
+            help_text = f"Loads the newest version you ticked (V{version_no}), back at the top."
+        else:
+            help_text = "Puts this text back at the top with its earlier opinions."
+        c_help.caption(help_text)
 
         opened = [newest_first[i] for i in reversed(allowed)]  # oldest first
         past = {}

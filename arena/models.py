@@ -87,3 +87,20 @@ def display_name(model_id: str, models: list[ModelChoice]) -> str:
         if model_id in {m.model_id, m.model, m.openrouter_model} - {""}:
             return m.name
     return llm.model_label(model_id)
+
+
+FAMILY = {"anthropic": ("claude",), "openai": ("gpt", "openai/", "o1", "o3", "o4"), "google": ("gemini", "google/")}
+
+
+def id_for(model_id: str, models: list[ModelChoice]) -> str | None:
+    """Which model in the list produced a logged run, e.g. 'gpt-6.2-sol' -> 'gpt'.
+
+    Exact names first; then by family, so runs made before a model was upgraded still match."""
+    for m in models:
+        if model_id in {m.model_id, m.model, m.openrouter_model} - {""}:
+            return m.id
+    name = model_id.lower().lstrip("~")
+    for m in models:
+        if any(name.startswith(prefix) for prefix in FAMILY[m.provider]):
+            return m.id
+    return None

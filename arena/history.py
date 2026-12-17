@@ -110,3 +110,23 @@ def compare(records: list[dict], versions: dict[str, int], label: Callable[[dict
             note += " Models disagreed within a version, so the change is a rough signal."
     return {"title": "How did the verdict change?", "headline": headline, "tone": tone,
             "note_lead": "These are different versions of your text.", "note": note, "groups": groups}
+
+
+def saved_text(session: str, history: Iterable[dict]) -> str | None:
+    """The text of a Text ID, from any run on it that kept its text (runs before texts were kept did not)."""
+    for r in history:
+        if r.get("session_id") == session and r.get("artifact_text"):
+            return r["artifact_text"]
+    return None
+
+
+def latest_per_model(history: Iterable[dict], session: str, artifact_type: str,
+                     model_of: Callable[[dict], str | None]) -> dict[str, dict]:
+    """Model id -> the most recent run on this exact text and type. history: oldest first."""
+    latest: dict[str, dict] = {}
+    for r in history:
+        if r.get("session_id") == session and r.get("artifact_type") == artifact_type:
+            mid = model_of(r)
+            if mid:
+                latest[mid] = r
+    return latest

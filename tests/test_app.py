@@ -129,3 +129,26 @@ def test_past_runs_can_be_opened_and_compared(tmp_path):
     runs = [ReviewRun.model_validate(r["run"]) for r in all_runs(log)]  # the log holds the full run
     assert [r.verdict_shown for r in runs] == ["Rework", "Proceed with conditions"]
     assert all(len(r.critics) == 4 for r in runs)
+
+
+def test_get_another_opinion_reloads_a_past_text_with_its_opinions(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setenv("LLM_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    monkeypatch.chdir(tmp_path)
+    claude_run = run_review(ScriptedClient(referee_replies=[referee_reply("Rework")]), "claude-sonnet-5-5", ARTIFACT, "Specification")
+    record = append_run(claude_run, "Audit export", ARTIFACT, "claude-sonnet-5-5", path=tmp_path / "runs.jsonl")
+    assert record["artifact_text"] == ARTIFACT  # texts are kept from now on
+
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
+    at.session_state["hist_default"] = [0]  # as if the run were ticked in All runs
+    at.run()
+    button = next(b for b in at.button if b.key == "hist_reload")
+    assert not button.disabled and button.label == "Get another opinion"
+    button.click().run()
+    assert not at.exception
+    assert at.text_area(key="artifact_text").value == ARTIFACT
+    assert any("Loaded V1 of Audit export" in s.value for s in at.success)
+    box = next(s for s in at.selectbox if s.label == "Model")
+    assert box.options[-1] == "✓ Claude" and box.value != "claude"  # Claude answered; an unasked model is picked
+    assert "Only one opinion so far" in " ".join(m.value for m in at.markdown)
