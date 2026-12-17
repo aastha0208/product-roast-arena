@@ -44,19 +44,19 @@ If an export fails, it is retried at the next scheduled time.</textarea>
 </div>
 <details style="border: 1px solid #e4e7ec; border-radius: 10px; padding: 10px 14px; font-size: 14px"><summary style="font-weight: 600; cursor: pointer">Optional context</summary><p style="margin: 8px 0 0; color: #5b6475">Why you think it's needed, and how it fits your current priority.</p></details>
 <div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
-<div style="display: flex; align-items: center; gap: 8px">
-<label for="model" style="font-size: 14px; font-weight: 600">Model</label>
-<select id="model" value="{{model}}" onChange="{{pickModel}}" style="height: 44px; min-width: 150px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; background: #fff">
-<sc-for list="{{choices}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.label}}</option></sc-for>
-</select>
-</div>
+<button onClick="{{go}}" style="height: 44px; padding: 0 24px; border: 0; border-radius: 10px; background: #d92d20; color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(217,45,32,.22)">{{goLabel}}</button>
 <sc-if value="{{deep}}" hint-placeholder-val="{{ false }}">
 <button onClick="{{toggleDeep}}" aria-pressed="true" style="height: 44px; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #1d2433; padding: 0"><span style="width: 40px; height: 22px; border-radius: 999px; background: #d92d20; position: relative; display: inline-block"><span style="position: absolute; top: 3px; left: 21px; width: 16px; height: 16px; border-radius: 999px; background: #fff"></span></span>Deep mode</button>
 </sc-if>
 <sc-if value="{{quick}}" hint-placeholder-val="{{ true }}">
 <button onClick="{{toggleDeep}}" aria-pressed="false" style="height: 44px; border: 0; background: transparent; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: #1d2433; padding: 0"><span style="width: 40px; height: 22px; border-radius: 999px; background: #d0d5dd; position: relative; display: inline-block"><span style="position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 999px; background: #fff"></span></span>Deep mode</button>
 </sc-if>
-<button onClick="{{go}}" style="height: 44px; padding: 0 24px; border: 0; border-radius: 10px; background: #d92d20; color: #fff; font-size: 15px; font-weight: 700; box-shadow: 0 4px 12px rgba(217,45,32,.22)">{{goLabel}}</button>
+<div style="display: flex; align-items: center; gap: 8px">
+<label for="model" style="font-size: 14px; font-weight: 600">Model</label>
+<select id="model" value="{{model}}" onChange="{{pickModel}}" style="height: 44px; min-width: 150px; border: 1px solid #d0d5dd; border-radius: 10px; padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; background: #fff">
+<sc-for list="{{choices}}" as="o" hint-placeholder-count="5"><option value="{{o.id}}">{{o.label}}</option></sc-for>
+</select>
+</div>
 </div>
 <div style="font-size: 13px; color: #5b6475">{{costLine}}</div>
 <sc-if value="{{edited}}" hint-placeholder-val="{{ false }}">
