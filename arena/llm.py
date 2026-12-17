@@ -1,7 +1,7 @@
 """One small wrapper around any OpenAI-compatible endpoint.
 
-V1 talks to Claude through Anthropic's OpenAI-compatible endpoint. To use
-OpenRouter later, change LLM_BASE_URL and LLM_MODEL in .env: no code changes.
+Claude is reached through Anthropic's OpenAI-compatible endpoint; GPT, Gemini
+and any other model in models.toml go through OpenRouter.
 """
 
 import os
@@ -35,6 +35,14 @@ def client_from_env() -> OpenAICompatibleClient:
     if not api_key:
         raise RuntimeError("Set LLM_API_KEY in your .env file (see .env.example).")
     return OpenAICompatibleClient(api_key, os.environ.get("LLM_BASE_URL", DEFAULT_BASE_URL))
+
+
+def openrouter_client() -> OpenAICompatibleClient:
+    """For every non-Claude model (GPT, Gemini and others listed in models.toml)."""
+    api_key = os.environ.get("OPENROUTER_API_KEY")
+    if not api_key:
+        raise RuntimeError("Set OPENROUTER_API_KEY in your .env file to ask GPT or Gemini.")
+    return OpenAICompatibleClient(api_key, "https://openrouter.ai/api/v1")
 
 
 def model_from_env() -> str:

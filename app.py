@@ -3,7 +3,6 @@
     python -m streamlit run app.py
 """
 
-import os
 import time
 import typing
 from html import escape
@@ -12,7 +11,9 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from arena.artifacts import derive_name, load_custom_types, save_custom_type
-from arena.llm import client_from_env, model_from_env, model_label
+from arena import opinions as op
+from arena.llm import model_label
+from arena.models import client_for, display_name, load_models
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import append_run, runs_for
@@ -31,6 +32,9 @@ from arena.ui_style import (
     severity_pill,
     tag,
 )
+
+MODELS = load_models()
+BY_ID = {m.id: m for m in MODELS}
 
 load_dotenv()
 st.set_page_config(page_title="Product Roast Arena", page_icon="🔥", layout="wide")
@@ -53,8 +57,7 @@ def html(markup: str) -> None:
 html(
     f'<div class="pra-hero"><div class="pra-mark">{FLAME}</div><div class="pra-hero-text">'
     '<h1 class="pra-title">Product Roast Arena</h1>'
-    "<p class=\"pra-tagline\">Four AI critics roast you so your customers don't have to.</p></div>"
-    f'<span class="pra-chip">Reviewed by <b>{escape(model_label(model_from_env()))}</b></span></div>'
+    "<p class=\"pra-tagline\">Four AI critics roast you so your customers don't have to.</p></div></div>"
 )
 
 
@@ -84,52 +87,57 @@ with st.container(key="input"):
         evidence = c1.selectbox("Why do you think this is needed?", [NOT_SET, *typing.get_args(Evidence)])
         fit = c2.selectbox("Fit with your current priority", [NOT_SET, *typing.get_args(PriorityFit)])
 
-    has_key = bool(os.environ.get("LLM_API_KEY"))
-    if not has_key:
-        st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
+    # Opinions belong to one text and type. Editing either makes them stale.
+    ss = st.session_state
+    ss.setdefault("opinions", {})  # model id -> {"run", "name", "model", "seconds", "run_id"}
+    ss.setdefault("picked", MODELS[0].id)
+    opinions: dict = ss["opinions"]
+    edited = bool(opinions) and ss.get("opinion_key") != (artifact_text, artifact_type)
+    answered = set(opinions)
+    order = op.model_order([m.id for m in MODELS], answered, edited)
+
     too_short = len(artifact_text.split()) < 20
-    c_run, c_deep, c_hint = st.columns([1, 1.3, 3], vertical_alignment="center")
-    label = "Roast it again" if "result" in st.session_state else "Roast it"
-    run_clicked = c_run.button(label, type="primary", disabled=not has_key or too_short or not artifact_type)
+    c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.05, 0.45, 1.7, 1.8], vertical_alignment="center")
+    pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
+
+    def keep_pick() -> None:
+        ss["picked"] = ss[pick_key]
+
+    c_label.markdown("**Model**")
+    picked = c_model.selectbox(
+        "Model", order, index=order.index(ss["picked"]) if ss["picked"] in order else 0, key=pick_key,
+        format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available()),
+        on_change=keep_pick, label_visibility="collapsed",
+    )
+    ss["picked"] = picked
+    choice = BY_ID[picked]
+    picked_answered = picked in answered and not edited
+    label = op.button_label(bool(opinions), edited, picked_answered, choice.name)
+    run_clicked = c_run.button(label, type="primary", disabled=too_short or not artifact_type or not choice.available())
     deep = c_deep.toggle("Deep mode", key="deep", help=DEEP_HELP)
     mode = "panel" if deep else "single"
-    c_hint.caption(
-        "Paste at least a few sentences so the critics have something to review." if too_short and artifact_text
-        else "Deep roast: each critic reviews independently, then The Referee decides." if deep
-        else "Quick roast: four critics in one pass."
-    )
 
-# --- Run, with live progress ------------------------------------------------------
-if run_clicked:
-    context = Context(evidence=None if evidence == NOT_SET else evidence, priority_fit=None if fit == NOT_SET else fit)
-    model = model_from_env()
-    name = derive_name(artifact_text, fallback=artifact_type)
-    names = {pid: load_persona(pid).name for pid in PANEL} | {"referee": "The Referee"}
-    states = {pid: "busy" for pid in PANEL} | {"referee": "wait" if deep else "busy"}
-    title = f"Roasting “{name}”…"
-    subtitle = ("Deep roast · each critic reviews on their own, then The Referee decides." if deep
-                else "Quick roast · one pass plays all four critics and The Referee.")
-    box = st.empty()
+    if too_short and artifact_text:
+        st.caption("Paste at least a few sentences so the critics have something to review.")
+    else:
+        st.caption(op.cost_line(choice.name, deep, choice.provider == "openrouter", picked_answered))
+    if not choice.available():
+        if choice.provider == "anthropic":
+            st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
+        else:
+            st.info(f"To ask {choice.name}, add OPENROUTER_API_KEY to your .env file (see .env.example), then restart the app.")
+    unasked_left = any(m.id not in answered and m.available() for m in MODELS)
+    if op.show_hint(bool(opinions), edited, picked_answered, unasked_left):
+        html('<div class="pra-hint"><b>Want another opinion?</b> Pick another model in the list to compare.</div>')
+    if edited and not run_clicked:
+        html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
+             "They're still in your run history.</div>")
 
-    def draw() -> None:
-        box.markdown(progress_html(title, subtitle, [(pid, names[pid], states[pid]) for pid in states]), unsafe_allow_html=True)
-
-    def on_progress(who: str, state: str) -> None:
-        states[who] = state
-        draw()
-
-    draw()
-    started = time.monotonic()
-    run = run_review(client_from_env(), model, artifact_text, artifact_type, context, mode=mode, on_progress=on_progress)
-    seconds = time.monotonic() - started
-    box.empty()
-    record = append_run(run, name, artifact_text, model, seconds=seconds)
-    st.session_state["result"] = (run, name, model, seconds, record["run_id"])
-    st.rerun()  # redraw so the button says "Roast it again"
+progress_box = st.empty()  # the live progress card, filled when a roast runs (end of script)
 
 
 # --- Results -------------------------------------------------------------------
-def verdict_html(run: ReviewRun, run_id: str) -> str:
+def verdict_html(run: ReviewRun, run_id: str, model_name: str) -> str:
     question = escape(stage_question(run.artifact_type))
     mode_name = "quick roast" if run.mode == "single" else "deep roast"
     ref = run.referee
@@ -149,7 +157,7 @@ def verdict_html(run: ReviewRun, run_id: str) -> str:
         f'<div class="pra-banner" style="background:{bg};border-color:{border}">'
         f'<div class="pra-banner-left"><span class="pra-eyebrow" style="color:{fg}">{question}</span>'
         f'<span class="pra-verdict" style="color:{fg}">{escape(run.verdict_shown)}</span>'
-        f'<span class="pra-banner-note" style="color:{fg}">The Referee · {mode_name} · {escape(run_id)}</span>{override}</div>'
+        f'<span class="pra-banner-note" style="color:{fg}">The Referee · {escape(model_name)} · {mode_name} · {escape(run_id)}</span>{override}</div>'
         f'<div class="pra-banner-right"><div><b>Biggest tension:</b> {escape(v.biggest_tension)}</div>'
         f'<div><b>Top fixes</b>{fixes}</div></div></div>'
     )
@@ -213,26 +221,73 @@ def critic_html(c) -> str:
     return "".join(parts)
 
 
-if "result" in st.session_state:
-    run, name, model, seconds, run_id = st.session_state["result"]
+def strip_html(shown: dict, running: str | None) -> str:
+    """The 'Do the models agree?' panel: one card per model, a summary and the split note."""
+    verdicts, tensions, cards = {}, {}, []
+    for mid in [m.id for m in MODELS if m.id in shown or m.id == running]:
+        name = BY_ID[mid].name
+        if mid == running:
+            cards.append(f'<div class="pra-op pra-op-running"><span class="pra-op-name">{escape(name)}</span>'
+                         '<span class="pra-op-verdict pra-busy">Roasting…</span></div>')
+            continue
+        run = shown[mid]["run"]
+        verdict = op.verdict_of(run)
+        verdicts[name] = verdict
+        if verdict is None:
+            cards.append(f'<div class="pra-op"><span class="pra-op-name">{escape(name)}</span>'
+                         '<span class="pra-op-verdict" style="color:#475467">Did not answer</span></div>')
+            continue
+        tensions[name] = run.referee.verdict.biggest_tension
+        bg, border, fg = VERDICT_STYLE[verdict]
+        gist = run.referee.verdict.next_move
+        cards.append(f'<div class="pra-op" style="background:{bg};border-color:{border}"><span class="pra-op-name">{escape(name)}</span>'
+                     f'<span class="pra-op-verdict" style="color:{fg}">{escape(verdict)}</span>'
+                     f'<span class="pra-op-gist">{escape(gist)}</span></div>')
+    note = op.split_note(verdicts, tensions)
+    note_html = f'<div class="pra-split"><b>Where they split:</b> {escape(note)}</div>' if note else ""
+    return (f'<div class="pra-strip"><div class="pra-strip-head"><span class="pra-label">Do the models agree?</span>'
+            f'<b>{escape(op.agreement_summary(verdicts))}</b></div><div class="pra-ops">{"".join(cards)}</div>{note_html}</div>')
+
+
+def show_opinion(mid: str, entry: dict) -> None:
+    """One model's results: the same Verdict, Critics and Report views as V1."""
+    run, name, model, seconds, run_id = entry["run"], entry["name"], entry["model"], entry["seconds"], entry["run_id"]
+    model_name = BY_ID[mid].name
+    with st.container(key=f"view_{mid}"):
+        tab_verdict, tab_critics, tab_report = st.tabs(["Verdict", "Critics", "Report"])
+        with tab_verdict:
+            html(verdict_html(run, run_id, model_name))
+            html(scorecard_html(run))
+            html(details_html(run))
+            ok = sum(c.status == "ok" for c in run.critics)
+            st.caption(f"{ok} of {len(run.critics)} critics answered in {seconds:.0f}s · reviewed by {model_name} "
+                       f"({model_label(model)}) · findings are AI-generated, check before acting")
+        with tab_critics:
+            cols = st.columns(2)
+            for i, c in enumerate(run.critics):
+                with cols[i % 2]:
+                    html(critic_html(c))
+        with tab_report:
+            report = to_markdown(run, name, model, run_id)
+            st.download_button("Download report", report, key=f"dl_{mid}",
+                               file_name=f"roast-report-{run_id}-{mid}-{run.mode}.md", mime="text/markdown")
+            st.code(report, language="markdown", wrap_lines=True)
+
+
+running = picked if run_clicked else None
+shown = {} if (run_clicked and edited) else opinions  # a fresh start hides the old opinions
+if shown or running:
     st.write("")
-    tab_verdict, tab_critics, tab_report = st.tabs(["Verdict", "Critics", "Report"])
-    with tab_verdict:
-        html(verdict_html(run, run_id))
-        html(scorecard_html(run))
-        html(details_html(run))
-        ok = sum(c.status == "ok" for c in run.critics)
-        st.caption(f"{ok} of {len(run.critics)} critics answered in {seconds:.0f}s · reviewed by {model_label(model)} · "
-                   "findings are AI-generated, check before acting")
-    with tab_critics:
-        cols = st.columns(2)
-        for i, c in enumerate(run.critics):
-            with cols[i % 2]:
-                html(critic_html(c))
-    with tab_report:
-        report = to_markdown(run, name, model, run_id)
-        st.download_button("Download report", report, file_name=f"roast-report-{run_id}-{run.mode}.md", mime="text/markdown")
-        st.code(report, language="markdown", wrap_lines=True)
+    with st.container(key="stale" if edited and not run_clicked else "fresh"):
+        html(strip_html(shown, running))
+        ids = [m.id for m in MODELS if m.id in shown]
+        if ids:
+            active = ss.get("active") if ss.get("active") in ids else ids[0]
+            with st.container(key="models"):
+                tabs = st.tabs([BY_ID[i].name for i in ids], default=BY_ID[active].name, key=f"models_{ss.get('version', 0)}")
+                for mid, tab in zip(ids, tabs):
+                    with tab:
+                        show_opinion(mid, shown[mid])
 
 # --- Your runs on this text -------------------------------------------------------
 runs = runs_for(artifact_text) if artifact_text.strip() else []
@@ -240,11 +295,12 @@ if runs:
     st.write("")
     with st.container(key="runs"):
         html('<div class="pra-runs-title">Your runs on this text</div>'
-             '<div class="pra-runs-note">Run it with Deep mode off and on to compare.</div>')
+             '<div class="pra-runs-note">Every model and mode you have tried on this exact text.</div>')
         st.dataframe(
             [
                 {
                     "Run": r["run_id"],
+                    "Model": display_name(r["models"].get("referee") or next(iter(r["models"].values()), ""), MODELS),
                     "Mode": "Deep" if r["mode"] == "panel" else "Quick",
                     "Findings": r["finding_count"],
                     "Verdict": r["verdict_shown"] or "none",
@@ -255,3 +311,37 @@ if runs:
             hide_index=True,
             width="stretch",
         )
+
+
+# --- Run, with live progress (last, so everything above stays on screen meanwhile) ---
+if run_clicked:
+    context = Context(evidence=None if evidence == NOT_SET else evidence, priority_fit=None if fit == NOT_SET else fit)
+    name = derive_name(artifact_text, fallback=artifact_type)
+    names = {pid: load_persona(pid).name for pid in PANEL} | {"referee": "The Referee"}
+    states = {pid: "busy" for pid in PANEL} | {"referee": "wait" if deep else "busy"}
+    title = f"Asking {choice.name} to roast “{name}”…"
+    subtitle = ("Deep roast · each critic reviews on their own, then The Referee decides." if deep
+                else "Quick roast · one pass plays all four critics and The Referee.")
+
+    def draw() -> None:
+        progress_box.markdown(progress_html(title, subtitle, [(pid, names[pid], states[pid]) for pid in states]),
+                              unsafe_allow_html=True)
+
+    def on_progress(who: str, state: str) -> None:
+        states[who] = state
+        draw()
+
+    draw()
+    started = time.monotonic()
+    model = choice.model_id
+    run = run_review(client_for(choice), model, artifact_text, artifact_type, context, mode=mode, on_progress=on_progress)
+    seconds = time.monotonic() - started
+    progress_box.empty()
+    record = append_run(run, name, artifact_text, model, seconds=seconds)
+    if edited or ss.get("opinion_key") != (artifact_text, artifact_type):
+        ss["opinions"] = {}
+    ss["opinions"][picked] = {"run": run, "name": name, "model": model, "seconds": seconds, "run_id": record["run_id"]}
+    ss["opinion_key"] = (artifact_text, artifact_type)
+    ss["active"] = picked
+    ss["version"] = ss.get("version", 0) + 1  # reopen the model tabs on the newest opinion
+    st.rerun()

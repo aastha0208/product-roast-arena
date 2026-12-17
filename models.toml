@@ -1,0 +1,24 @@
+# Models offered in the Model dropdown, in this order.
+#
+# Claude uses LLM_API_KEY, LLM_BASE_URL and LLM_MODEL from your .env file.
+# The others go through OpenRouter and need OPENROUTER_API_KEY.
+# To offer another model, add a block here: no code changes needed.
+# The "latest" aliases follow each family's newest model automatically.
+
+[[model]]
+id = "claude"
+name = "Claude"
+provider = "anthropic"
+model = ""  # empty: use LLM_MODEL from .env
+
+[[model]]
+id = "gpt"
+name = "GPT"
+provider = "openrouter"
+model = "~openai/gpt-sol-latest"
+
+[[model]]
+id = "gemini"
+name = "Gemini"
+provider = "openrouter"
+model = "~google/gemini-pro-latest"

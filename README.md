@@ -16,14 +16,16 @@ https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
 
 ## Status
 
-V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
+V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison.
+
+V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the roast button, and each model's review opens in its own tab, with a strip showing where the verdicts agree and where they split. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
 
 ## Roadmap
 
 | Phase | What it adds | Status |
 | --- | --- | --- |
 | **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history ([spec](docs/v1/spec.md)) | ✅ Shipped (`v1.0`) |
-| **V1.1** | Second and third opinion: the same roast on GPT and Gemini, one tab per model, with a strip showing where the verdicts agree ([draft spec](docs/v1.1/spec.md)) | Next |
+| **V1.1** | More opinions: the same roast on GPT and Gemini, picked from a Model dropdown, one tab per model, with a strip showing where the verdicts agree ([spec](docs/v1.1/spec.md)) | Built, testing with real models |
 | **V1.2** | Side-by-side comparison of opinions, findings matched by critic and category | Planned |
 | **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, re-roast a revised spec, team rubrics, Jira, Confluence and GitHub integration | Ideas |
 
@@ -41,6 +43,7 @@ V1 is built: a Streamlit screen where four critics review the artifact, each wit
 | `docs/media/` | Demo GIF and video |
 | `app.py`, `arena/` | The Streamlit app and the review engine: critics, The Referee, rules, run log, report |
 | `personas/`, `prompts/` | Each critic's prompt and categories, and The Referee's instructions |
+| `models.toml` | The models in the Model dropdown. Add a block to offer another one |
 
 The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). They run inside Claude Design, not as standalone web pages. Findings shown in them are illustrative sample data.
 
@@ -107,6 +110,19 @@ Your key stays on your computer. The `.env` file is never uploaded to GitHub, an
 > - **Windows:** in File Explorer, choose **View → Show → Hidden items**.
 > - **Mac:** press **Cmd + Shift + .** in Finder.
 
+### Optional: compare with GPT and Gemini
+
+Claude works with just the key above. To also ask GPT and Gemini, you need one more key, from OpenRouter, a service that reaches many AI models with a single account.
+
+1. Create an account at [openrouter.ai](https://openrouter.ai) and add some credit under **Credits**.
+2. Go to **Settings → Keys** (or [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys)) and create a key. Copy it.
+3. Open `.env` again and add this line with your key, then save:
+   ```
+   OPENROUTER_API_KEY=sk-or-...your key...
+   ```
+
+Without this key, the app still works with Claude, and GPT and Gemini show "(needs OpenRouter key)" in the list.
+
 ### Start the app
 
 In the terminal, from the project folder, run:
@@ -132,13 +148,16 @@ Your browser opens the app at `http://localhost:8501`. The app runs only on your
 4. **Choose a mode.**
    - Leave **Deep mode** off for a quick roast, about 10 seconds.
    - Turn it on for a deeper review, about 20 seconds, where each critic works independently.
-5. Click **Roast it** and watch the critics finish.
-6. **Read the results:**
+5. **Model** starts on Claude. Leave it for your first roast.
+6. Click **Roast it** and watch the critics finish.
+7. **Read the results:**
    - **Verdict:** Proceed, Proceed with conditions, or Rework, with the top fixes and a scorecard for each critic.
    - **Critics:** each critic's reaction, findings and the question you must answer.
    - **Report:** click **Download report** to save everything as a file you can share.
 
-Edit your text and click **Roast it again** to see whether the fixes landed. Every run on the same text is listed at the bottom so you can compare them.
+**Get another opinion.** Pick **GPT** or **Gemini** in the Model list. The button changes to **Get GPT's opinion**. Click it, and GPT's review opens in its own tab next to Claude's. The **Do the models agree?** panel shows each model's verdict and, if they disagree, where they split and which view to look at first. Models that have already answered are ticked (✓) in the list.
+
+Edit your text and click **Roast it again** to see whether the fixes landed. Opinions about the old text fade, and a note says they're still in your run history. Every run on the same text, with its model, is listed at the bottom so you can compare them.
 
 ### If something goes wrong
 
@@ -149,6 +168,8 @@ Edit your text and click **Roast it again** to see whether the fixes landed. Eve
 | "Invalid API key" or "401" | The key was copied wrong or deleted. Create a new one and paste it into `.env`. |
 | The **Roast it** button is grey | Paste a few more sentences. It needs at least 20 words. |
 | "Credit balance is too low" | Add credit or a payment method in the Claude Console. |
+| A model shows "(needs OpenRouter key)" | Add `OPENROUTER_API_KEY` to `.env` (see "Optional: compare with GPT and Gemini"), then restart the app. |
+| GPT or Gemini shows "Did not answer" | Check your OpenRouter credit. Other models' opinions are not affected. |
 
 ### For developers
 
