@@ -129,8 +129,11 @@ def test_other_models_need_the_openrouter_key(monkeypatch, tmp_path):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
     monkeypatch.chdir(tmp_path)
-    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    monkeypatch.setattr("arena.llm.client_from_env", lambda: OneCallClient([single_reply("Rework")]))
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     at.text_area[0].input(ARTIFACT).run()
+    at.button[0].click().run()
+    assert "Add an OpenRouter key to compare with GPT and Gemini" in page_text(at)  # the hint still shows
     assert "GPT (needs OpenRouter key)" in model_box(at).options
     model_box(at).set_value("gpt").run()
     assert at.button[0].disabled

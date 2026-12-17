@@ -126,9 +126,14 @@ with st.container(key="input"):
             st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
         else:
             st.info(f"To ask {choice.name}, add OPENROUTER_API_KEY to your .env file (see .env.example), then restart the app.")
-    unasked_left = any(m.id not in answered and m.available() for m in MODELS)
-    if op.show_hint(bool(opinions), edited, picked_answered, unasked_left):
-        html('<div class="pra-hint"><b>Want another opinion?</b> Pick another model in the list to compare.</div>')
+    unasked = [m for m in MODELS if m.id not in answered]
+    if op.show_hint(bool(opinions), edited, picked_answered, bool(unasked)):
+        if any(m.available() for m in unasked):
+            hint = "Pick another model in the list to compare."
+        else:  # nobody else can answer until the OpenRouter key is added
+            names = " and ".join(m.name for m in unasked)
+            hint = f"Add an OpenRouter key to compare with {names} (see the README)."
+        html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
     if edited and not run_clicked:
         html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
              "They're still in your run history.</div>")
