@@ -159,7 +159,7 @@ Your browser opens the app at `http://localhost:8501`. The app runs only on your
 
 Edit your text and click **Roast it again** to see whether the fixes landed. Opinions about the old text fade, and a note says they're still in your run history. Every run on the same text, with its model, is listed at the bottom so you can compare them.
 
-To see everything you have ever roasted, open **All runs** at the very bottom. It lists every run, newest first, with its date, name, model, mode and verdict, and **Download as CSV** saves the list for a spreadsheet. Runs with the same Text ID were on exactly the same text. Tick one or more runs in the first column to open them below the list: you get the same Verdict, Critics and Report views, plus a summary of whether those runs agree. That works for any mix of models, modes and dates.
+To see everything you have ever roasted, open **All runs** at the very bottom. It lists every run, newest first, with its date, name, model, mode and verdict, and **Download as CSV** saves the list for a spreadsheet. Runs with the same Text ID were on exactly the same text. Tick one or more runs in the first column to open them below the list, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear** starts over. Runs on exactly the same text answer **Do these runs agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
 
 ### If something goes wrong
 

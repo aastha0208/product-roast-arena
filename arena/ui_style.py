@@ -150,6 +150,13 @@ header[data-testid="stHeader"] { display: none; }
 .st-key-runs { background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 20px; }
 .pra-runs-title { font-size: 16px; font-weight: 700; }
 .pra-runs-note { font-size: 13px; color: #5b6475; margin-bottom: 6px; }
+.pra-versions { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+.pra-version { flex: 1 1 280px; border: 1px solid #eceef2; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.pra-version-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.pra-version-head span { font-size: 12px; font-weight: 600; color: #5b6475; }
+.pra-arrow { display: flex; align-items: center; color: #98a2b3; font-size: 22px; font-weight: 700; }
+.pra-split-plain { background: #f2f4f7; color: #344054; }
+.pra-lock { font-size: 13px; color: #344054; background: #f2f4f7; border-radius: 9px; padding: 8px 12px; }
 </style>
 """
 

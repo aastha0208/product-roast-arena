@@ -9,10 +9,12 @@ import time
 import typing
 from html import escape
 
+import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 
 from arena.artifacts import derive_name, load_custom_types, save_custom_type
+from arena import history as hist
 from arena import opinions as op
 from arena.llm import model_label
 from arena.models import client_for, display_name, load_models
@@ -228,8 +230,7 @@ def critic_html(c, focused: bool = False) -> str:
     return "".join(parts)
 
 
-def strip_html(cards_in: list[tuple[str, ReviewRun | None]], title: str = "Do the models agree?",
-               extra_note: str = "") -> str:
+def strip_html(cards_in: list[tuple[str, ReviewRun | None]], title: str = "Do the models agree?") -> str:
     """The agreement panel: one card per opinion (None = still roasting), a summary and the split note."""
     verdicts, tensions, cards = {}, {}, []
     for name, run in cards_in:
@@ -251,10 +252,9 @@ def strip_html(cards_in: list[tuple[str, ReviewRun | None]], title: str = "Do th
                      f'<span class="pra-op-gist">{escape(gist)}</span></div>')
     note = op.split_note(verdicts, tensions)
     note_html = f'<div class="pra-split"><b>Where they split:</b> {escape(note)}</div>' if note else ""
-    extra_html = f'<div class="pra-split">{escape(extra_note)}</div>' if extra_note else ""
     return (f'<div class="pra-strip"><div class="pra-strip-head"><span class="pra-label">{escape(title)}</span>'
             f'<b>{escape(op.agreement_summary(verdicts))}</b></div><div class="pra-ops">{"".join(cards)}</div>'
-            f'{note_html}{extra_html}</div>')
+            f'{note_html}</div>')
 
 
 TILE_COLOR = {"buyer": "green", "engineer": "blue", "user": "violet", "gatekeeper": "red"}
@@ -353,47 +353,134 @@ if runs:
         st.dataframe([run_row(r) for r in reversed(runs)], hide_index=True, width="stretch")
 
 # --- All runs ------------------------------------------------------------------------
+def op_card(name: str, verdict: str | None, gist: str) -> str:
+    if not verdict:
+        return (f'<div class="pra-op"><span class="pra-op-name">{escape(name)}</span>'
+                '<span class="pra-op-verdict" style="color:#475467">Did not answer</span></div>')
+    bg, border, fg = VERDICT_STYLE[verdict]
+    return (f'<div class="pra-op" style="background:{bg};border-color:{border}"><span class="pra-op-name">{escape(name)}</span>'
+            f'<span class="pra-op-verdict" style="color:{fg}">{escape(verdict)}</span>'
+            f'<span class="pra-op-gist">{escape(gist)}</span></div>')
+
+
+TONE_COLOR = {"better": "#067647", "worse": "#b42318"}
+
+
+def comparison_html(cmp: dict, runs_by_id: dict) -> str:
+    """The panel above opened past runs: one group per version (or one plain row for the same text)."""
+    parts = []
+    for i, (group_label, cards, summary) in enumerate(cmp["groups"]):
+        body = "".join(op_card(name, r.get("verdict_shown"), gist_of(runs_by_id[r["run_id"]])) for name, r in cards)
+        if group_label is None:
+            parts.append(f'<div class="pra-ops">{body}</div>')
+            continue
+        if i:
+            parts.append('<div class="pra-arrow">→</div>')
+        parts.append(f'<div class="pra-version"><div class="pra-version-head"><b>{escape(group_label)}</b>'
+                     f'<span>{escape(summary)}</span></div><div class="pra-ops">{body}</div></div>')
+    flow = "".join(parts) if cmp["groups"][0][0] is None else f'<div class="pra-versions">{"".join(parts)}</div>'
+    color = TONE_COLOR.get(cmp["tone"], "#1d2433")
+    plain = cmp["groups"][0][0] is not None
+    note = (f'<div class="pra-split{" pra-split-plain" if plain else ""}"><b>{escape(cmp["note_lead"])}</b> '
+            f'{escape(cmp["note"])}</div>') if cmp["note"] else ""
+    return (f'<div class="pra-strip"><div class="pra-strip-head"><span class="pra-label">{escape(cmp["title"])}</span>'
+            f'<b style="color:{color}">{escape(cmp["headline"])}</b></div>{flow}{note}</div>')
+
+
+def gist_of(run: ReviewRun | None) -> str:
+    return run.referee.verdict.next_move if run and run.referee and run.referee.status == "ok" else ""
+
+
+def clear_history_pick() -> None:
+    ss["hist_ver"] = ss.get("hist_ver", 0) + 1
+    ss["hist_default"], ss["hist_lock"] = [], None
+
+
 history = all_runs()
 if history:
     texts = len({r.get("session_id") for r in history})
+    newest_first = list(reversed(history))
     rows = [
         {"Date": local_time(r.get("timestamp", "")), "Name": r.get("artifact_name", ""),
          "Type": r.get("artifact_type", "")} | run_row(r) | {"Text ID": r.get("session_id", "")}
-        for r in reversed(history)
+        for r in newest_first
     ]
     buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=list(rows[0]))
     writer.writeheader()
     writer.writerows(rows)
+
+    # Which runs are ticked, and which spec and type they lock the table to.
+    table_key = f"all_runs_table_{len(history)}_{ss.get('hist_ver', 0)}"
+    state = ss.get(table_key)
+    ticked_rows = sorted(state.selection.rows) if state is not None else list(ss.get("hist_default", []))
+    lock = hist.choose_lock([newest_first[i] for i in ticked_rows], ss.get("hist_lock"))
+    ss["hist_lock"] = lock
+    allowed = [i for i in ticked_rows if hist.spec_of(newest_first[i]) == lock]
+    if len(allowed) < len(ticked_rows):  # untick runs of another spec or type, and say why
+        left_out = [newest_first[i] for i in ticked_rows if i not in allowed]
+        same_name = all(r.get("artifact_name") == lock[0] for r in left_out)
+        ss["hist_msg"] = (f"{', '.join(r['run_id'] for r in left_out)} left out: "
+                          + ("roasted as a different type, so judged against a different bar."
+                             if same_name else "a different spec, so it can't be compared fairly."))
+        ss["hist_default"], ss["hist_ver"] = allowed, ss.get("hist_ver", 0) + 1
+        st.rerun()
+
     st.write("")
     with st.expander(f"All runs · {len(history)} {'run' if len(history) == 1 else 'runs'} on "
                      f"{texts} {'text' if texts == 1 else 'texts'}", key="all_runs", on_change="rerun"):
-        html('<div class="pra-runs-note">Everything you have roasted, newest first. Tick runs in the first column '
-             'to open and compare them below. Runs with the same Text ID were on exactly the same text.</div>')
-        picked_rows = st.dataframe(rows, hide_index=True, width="stretch", on_select="rerun",
-                                   selection_mode="multi-row", key=f"all_runs_table_{len(history)}")
+        html('<div class="pra-runs-note">Everything you have roasted, newest first. Tick runs of the same spec '
+             'and type to open and compare them below. Runs with the same Text ID were on exactly the same text.</div>')
+        if lock:
+            c_note, c_clear = st.columns([6, 1], vertical_alignment="center")
+            c_note.markdown(f'<div class="pra-lock">Comparing runs of <b>{escape(lock[0])}</b> ({escape(lock[1])}). '
+                            'Runs of other specs or types are greyed out, because they can\'t be compared fairly.</div>',
+                            unsafe_allow_html=True)
+            c_clear.button("Clear", key="hist_clear", on_click=clear_history_pick, width="stretch")
+        if ss.get("hist_msg"):
+            st.info(ss.pop("hist_msg"))
+
+        def grey_other_specs(row):
+            other = lock is not None and hist.spec_of(newest_first[row.name]) != lock
+            return ["color: #b3b8c2" if other else ""] * len(row)
+
+        frame = pd.DataFrame(rows)
+        st.dataframe(frame.style.apply(grey_other_specs, axis=1).format({"Time (s)": "{:.1f}"}), hide_index=True, width="stretch",
+                     on_select="rerun", selection_mode="multi-row", key=table_key,
+                     selection_default={"selection": {"rows": list(ss.get("hist_default", []))}})
         st.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
                            mime="text/csv", key="dl_all_runs")
-        opened = [list(reversed(history))[i] for i in sorted(picked_rows.selection.rows)]
-        past = []
+
+        opened = [newest_first[i] for i in reversed(allowed)]  # oldest first
+        past = {}
         for r in opened:
             try:
-                past.append((r, ReviewRun.model_validate(r["run"])))
+                past[r["run_id"]] = ReviewRun.model_validate(r["run"])
             except Exception:
                 st.warning(f"Run {r.get('run_id', '?')} could not be opened. Its saved data is incomplete.")
-        if past:
-            label = {r["run_id"]: f'{r["run_id"]} · {run_model(r)} · {"Deep" if r.get("mode") == "panel" else "Quick"}'
-                     for r, _ in past}
-            n_texts = len({r.get("session_id") for r, _ in past})
+        opened = [r for r in opened if r["run_id"] in past]
+        if opened:
+            versions = hist.version_numbers(history)
+            many_texts = len({r.get("session_id") for r in opened}) > 1
+
+            def label(r: dict) -> str:
+                mode = "Deep" if r.get("mode") == "panel" else "Quick"
+                prefix = f"V{versions.get(r.get('session_id'), '?')} · " if many_texts else ""
+                return f"{prefix}{run_model(r)} · {mode} · {r['run_id']}"
+
+            def tension(r: dict) -> str:
+                run = past[r["run_id"]]
+                return run.referee.verdict.biggest_tension if run.referee and run.referee.status == "ok" else ""
+
+            cmp = hist.compare(opened, versions, label, tension)
             st.write("")
-            html(strip_html([(label[r["run_id"]], run) for r, run in past], title="Do these runs agree?",
-                            extra_note="" if n_texts == 1 else
-                            f"Note: these runs are on {n_texts} different texts, so differences may come from your edits."))
+            html(comparison_html(cmp, past))
             with st.container(key="models_past"):
-                tabs = st.tabs([label[r["run_id"]] for r, _ in past], key=f"past_{'-'.join(label)}")
-                for (r, run), tab in zip(past, tabs):
+                tabs = st.tabs([label(r) for r in opened], default=label(opened[-1]),
+                               key=f"past_{'-'.join(r['run_id'] for r in opened)}")
+                for r, tab in zip(opened, tabs):
                     with tab:
-                        show_opinion(f"past_{r['run_id']}", {"run": run, "name": r.get("artifact_name", ""),
+                        show_opinion(f"past_{r['run_id']}", {"run": past[r["run_id"]], "name": r.get("artifact_name", ""),
                                                              "model": (r.get("models") or {}).get("referee", ""),
                                                              "seconds": r.get("seconds", 0), "run_id": r["run_id"]},
                                      run_model(r))
