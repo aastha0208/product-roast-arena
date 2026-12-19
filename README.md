@@ -26,7 +26,7 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | --- | --- | --- |
 | **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history ([spec](docs/v1/spec.md)) | ✅ Shipped (`v1.0`) |
 | **V1.1** | More opinions on GPT and Gemini, consolidated findings with a checklist, and run history ([spec](docs/v1.1/spec.md)) | Built, testing with real models |
-| **V1.2** | Side-by-side comparison of opinions, findings matched by critic and category | Planned |
+| **V1.2** | A combined report download: every model's review and the consolidated view in one file | Planned |
 | **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, re-roast a revised spec, team rubrics, Jira, Confluence and GitHub integration | Ideas |
 
 ## What's here
@@ -40,6 +40,7 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | `docs/v1/prototypes/04-visual-refresh/` | The shipped look: critic colours and roast lines, verdict banner, scorecard, tabs, live progress |
 | `docs/v1/experiments/` | Real reports from the Panel vs Single prompt experiment |
 | `docs/v1.1/spec.md` | V1.1 spec: more opinions, run history, Get another opinion and Consolidate findings |
+| `docs/v1.1/prototypes/` | V1.1 prototypes: more opinions, run history, reloading a past run, and the consolidated view ([which board shows what](docs/v1.1/prototypes/README.md)) |
 | `docs/media/` | Demo GIF and video |
 | `app.py`, `arena/` | The Streamlit app and the review engine: critics, The Referee, rules, run log, report |
 | `personas/`, `prompts/` | Each critic's prompt and categories, and The Referee's instructions |
@@ -53,6 +54,7 @@ The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). T
 2. **Second opinion.** Explored running the same review on several models and grouping findings by agreement.
 3. **V1.** Settled on no settings for users: one default model (Claude Sonnet 5.5), one button. Second opinions move to V1.1, and side-by-side comparison comes later. The data is structured from day one (finding IDs, fixed categories per persona, review sessions) so comparison can be added without rework.
 4. **Visual refresh.** Gave each critic a face (colour, icon, a one-line roast), made the verdict a colour-coded banner with a scorecard, split results into tabs, and added live progress.
+5. **V1.1.** Added GPT and Gemini on their own keys, then run history, reloading a past text, and Consolidate findings: findings from all models matched into one short page, with sections counted by code rather than by the AI, and a checklist that tracks which fixes landed in the next version.
 
 ## How to use it on your own computer
 
@@ -195,6 +197,10 @@ The run log (`runs.jsonl`) keeps the text of each run so it can be reloaded. It 
 | "Credit balance is too low" | Add credit or a payment method in the Claude Console. |
 | A model shows "(needs OpenAI key)" or "(needs Gemini key)" | Add that key to `.env` (see "Optional: compare with GPT and Gemini"), then restart the app. |
 | GPT or Gemini shows "Did not answer" | Check that key's credit or limits. On Gemini's free tier, a deep roast (5 calls) can hit the per-minute limit: wait a minute or use a quick roast. Other models' opinions are not affected. |
+| No **Consolidate findings** button | It needs two or more models on exactly the same text and type, and hides while the text is edited. In All runs, the line under the comparison says what's missing. |
+| "Consolidating did not work" | Check the judge model's key (`judge` in `models.toml`, Claude by default) and try again. |
+| A ⚠ note at the top of the consolidated view | The judge's reply needed repairing: anything it missed is listed on its own, so nothing is lost. Consolidating again after a new opinion usually clears it. |
+| **Get another opinion** is grey | That run was saved before texts were kept. Paste and roast the same text once, then it can be reloaded. |
 
 ### For developers
 

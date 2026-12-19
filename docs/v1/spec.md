@@ -39,7 +39,7 @@ V1 is a local Streamlit app where the user pastes text and clicks one button, wi
 | Download Markdown report | Yes |  |  |
 | Lab settings (builder only): mode toggle, model per slot | Yes |  |  |
 | Second and third opinion: the same review on other models (GPT, Gemini), one tab per model, verdict strip above the tabs |  | Yes |  |
-| Side-by-side comparison (V1.2), findings matched by persona and category |  |  | Yes |
+| Side-by-side comparison (V1.2), findings matched by persona and category. Built in V1.1 as Consolidate findings, which matches findings by meaning across models |  |  | Yes |
 | Mixed-model panel: each persona played by a different model. First as an experiment with random assignment per run, logged per persona, to learn which model plays which role best; then, if it beats a single model, a fixed mix offered to users as a third option. |  |  | Yes |
 | Tool-using personas: personas become agents that can check things beyond the spec. Start with one: web search for The Skeptical Buyer to check competitors and pricing, and measure whether its findings improve before adding tools to other personas. |  |  | Yes |
 | Custom personas: users add their own reviewer from a template (role, what they care about, what would make them block it), returning the same structure as built-in personas. V1 builds each persona as a config file (prompt plus category list) so this needs no rework. |  |  | Yes |
