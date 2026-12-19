@@ -249,7 +249,7 @@ Python, Streamlit and Pydantic, with one OpenAI-compatible client so every model
 | --- | --- |
 | UI | Streamlit: one simple user view; Lab settings hidden from users |
 | Schemas | Pydantic models for critic output, moderator output and run record |
-| Model access | OpenAI-compatible SDK through OpenRouter; models pinned by ID in a config file; default Claude Sonnet 5.5 |
+| Model access | OpenAI-compatible SDK on each maker's own endpoint (Anthropic, and from V1.1 OpenAI and Google), with OpenRouter as an optional fallback; models pinned by ID in `models.toml`; default Claude Sonnet 5.5 |
 | Calls | The four critic calls run in parallel; a failed call becomes an error entry, never a crash |
 | Prompts | One file per persona plus moderator and single-prompt, versioned in `prompts/` |
 | Rules | A pure function: findings + context in, allowed verdicts out; unit-tested |
