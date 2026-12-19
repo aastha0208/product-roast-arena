@@ -1,7 +1,5 @@
 # Product Roast Arena
-
-
-**our AI critics roast you so your customers don't have to. Then a moderator weighs their views into one verdict.**
+**Four AI critics roast you so your customers don't have to. Then a moderator weighs their views into one verdict.**
 
 Paste an idea, proposal, spec, pricing change or AI workflow. Four critics review it: The Skeptical Buyer (business), The 3 AM Engineer (engineering), The Impatient User (UX) and The Gatekeeper (security and compliance). Then The Referee gives a stage-aware verdict (Proceed, Proceed with conditions, or Rework), names the biggest tension between the critics, and suggests the next move.
 
