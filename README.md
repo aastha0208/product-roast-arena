@@ -6,13 +6,11 @@ Four AI critics roast you so your customers don't have to. Then a moderator weig
 
 Paste an idea, proposal, spec, pricing change or AI workflow. Four critics review it: The Skeptical Buyer (business), The 3 AM Engineer (engineering), The Impatient User (UX) and The Gatekeeper (security and compliance). Then The Referee gives a stage-aware verdict (Proceed, Proceed with conditions, or Rework), names the biggest tension between the critics, and suggests the next move.
 
-![Product Roast Arena: four critics roast a spec, then The Referee gives the verdict](docs/media/product-roast-arena-demo.gif)
+![Product Roast Arena: Claude, GPT and Gemini roast a spec, then their findings are consolidated into one short list](docs/media/product-roast-arena-demo.gif)
 
-**Full demo (40 seconds):** paste a spec, run a deep roast, then read the verdict, the critics and the report.
+**Full demo (54 seconds):** paste a spec, get Claude's roast, ask GPT and Gemini for second and third opinions, then consolidate them into one short list. [Watch the video](docs/media/product-roast-arena-demo.mp4).
 
-https://github.com/user-attachments/assets/a48e6664-c67c-447e-8281-2839a02badc1
-
-<sub>The demo replays the findings and verdict from a real deep roast of the sample spec (`docs/v1/experiments/audit-log-export-panel.md`). </sub>
+<sub>The demo uses sample findings for the sample spec (`docs/v1/experiments/audit-log-export-panel.md`), so no API calls were made while filming.</sub>
 
 ## Status
 
