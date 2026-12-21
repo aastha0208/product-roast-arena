@@ -162,7 +162,7 @@ Your browser opens the app at `http://localhost:8501`. The app runs only on your
 
 Edit your text and click **Roast it again** to see whether the fixes landed. Opinions about the old text fade, and a note says they're still in **Your runs**, the side panel on the left.
 
-**Your runs**, the side panel on the left, lists every roast, grouped by spec and then by version (V1, V2…). Each run is a checkbox with its model, mode and verdict, and a small line under it with its findings, time and run ID. Runs under the same version (same Text ID) were on exactly the same text. **This spec** shows the spec you are working on; **All runs** shows everything.
+**Your runs**, the side panel on the left, lists every roast, grouped by what you reviewed (its name and type) and then by version (V1, V2…). Each run is a checkbox with its model, mode and verdict, and a small line under it with its findings, time and run ID. Runs under the same version (same Text ID) were on exactly the same text. **Current** shows only what you are working on; **All Roasts** shows everything.
 
 The results area at the top shows whatever is ticked. After a roast, that text's opinions are ticked for you, so it works as before. Tick older runs to compare them, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear** starts over. Runs on exactly the same text answer **Do the models agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
 

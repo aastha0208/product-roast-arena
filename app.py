@@ -600,9 +600,9 @@ with st.sidebar:
     if not history:
         st.caption("Every roast you do is listed here. Tick runs to see them at the top.")
     else:
-        scope = st.segmented_control("Show", ["This spec", "All runs"], default="All runs", key="runs_scope",
+        scope = st.segmented_control("Show", ["Current", "All Roasts"], default="All Roasts", key="runs_scope",
                                      label_visibility="collapsed", width="stretch")
-        one_spec = scope != "All runs" and current_spec is not None
+        one_spec = scope != "All Roasts" and current_spec is not None
         for spec in [current_spec] if one_spec else specs:
             spec_runs = [r for r in newest_first if hist.spec_of(r) == spec]
             other = lock is not None and spec != lock
@@ -620,9 +620,9 @@ with st.sidebar:
         if one_spec and len(specs) > 1:
             rows = "".join(f"<div>{escape(s[0] or 'Untitled')} · {escape(s[1])} · "
                            f"{sum(1 for r in history if hist.spec_of(r) == s)} runs</div>" for s in specs if s != current_spec)
-            html(f'<div class="pra-side-other"><b>Other specs (see All runs)</b>{rows}</div>')
+            html(f'<div class="pra-side-other"><b>Others (see All Roasts)</b>{rows}</div>')
         if lock:
-            st.caption("Other specs are greyed out while you compare this one, because they can't be compared fairly.")
+            st.caption("Others are greyed out while you compare this one, because they can't be compared fairly.")
         st.caption(f"{len(ticked)} ticked · showing at the top" if ticked else "Tick runs to see them at the top.")
         st.button("Clear", key="hist_clear", on_click=clear_ticks, disabled=not ticked, width="stretch")
 
