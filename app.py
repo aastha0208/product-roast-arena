@@ -600,7 +600,7 @@ with st.sidebar:
     if not history:
         st.caption("Every roast you do is listed here. Tick runs to see them at the top.")
     else:
-        scope = st.segmented_control("Show", ["This spec", "All runs"], default="This spec", key="runs_scope",
+        scope = st.segmented_control("Show", ["This spec", "All runs"], default="All runs", key="runs_scope",
                                      label_visibility="collapsed", width="stretch")
         one_spec = scope != "All runs" and current_spec is not None
         for spec in [current_spec] if one_spec else specs:
