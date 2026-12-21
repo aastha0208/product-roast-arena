@@ -5,9 +5,12 @@ Paste an idea, proposal, spec, pricing change or AI workflow. Four critics revie
 
 ![Product Roast Arena: Claude, GPT and Gemini roast a spec, then their findings are consolidated into one short list](docs/media/product-roast-arena-demo.gif)
 
-**Full demo (54 seconds):** paste a spec, get Claude's roast, ask GPT and Gemini for second and third opinions, then consolidate them into one short list. [Watch the video](docs/media/product-roast-arena-demo.mp4).
+**Full demo (54 seconds):** paste a spec, get Claude's roast, ask GPT and Gemini for second and third opinions, then consolidate them into one short list. 
 
-<sub>The demo uses sample findings for the sample spec (`docs/v1/experiments/audit-log-export-panel.md`), so no API calls were made while filming.</sub>
+
+https://github.com/user-attachments/assets/494ce138-26bd-4e21-98ec-6c1c5b00a7e4
+
+
 
 ## Status
 
