@@ -5,7 +5,7 @@ Paste an idea, proposal, spec, pricing change or AI workflow. Four critics revie
  **The Skeptical Buyer (Business)**
  **The 3 AM Engineer (Engineering)**
  **The Impatient User(UX or Customer)**
- **The Gatekeeper (security and compliance)**.
+ **The Gatekeeper (Security and Compliance)**.
 Then The Referee gives a stage-aware verdict: Proceed, Proceed with conditions, or Rework, names the biggest tension between the critics, and suggests the next move.
 
 ![Product Roast Arena: Claude, GPT and Gemini roast a spec, then their findings are consolidated into one short list](docs/media/product-roast-arena-demo.gif)
