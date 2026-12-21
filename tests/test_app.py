@@ -56,6 +56,8 @@ def test_screen_shows_results_after_a_run(monkeypatch, tmp_path):
     page = " ".join(m.value for m in at.markdown)
     assert "Rework" in page and "The Gatekeeper" in page
     assert (tmp_path / "runs.jsonl").exists()
+    assert at.checkbox(key="pick_r-0001").value  # the new run is ticked, so it shows at the top
+    assert "the text in the box" in page
 
 
 def test_name_comes_from_the_first_heading_or_line():
@@ -111,12 +113,36 @@ def test_all_runs_lists_every_text_and_skips_broken_lines(monkeypatch, tmp_path)
     assert len(all_runs(log)) == 2
     assert local_time("not a time") == ""
 
-    at = AppTest.from_file(str(ROOT / "app.py")).run()  # nothing pasted: only All runs shows
+    at = AppTest.from_file(str(ROOT / "app.py")).run()  # nothing pasted: the side panel lists every run
     assert not at.exception
-    assert at.expander[-1].label == "All runs · 2 runs on 2 texts"
-    table = at.dataframe[-1].value
-    assert list(table["Name"]) == ["Other spec", "Audit export"]  # newest first
-    assert {"Date", "Type", "Model", "Mode", "Verdict", "Text ID"} <= set(table.columns)
+    side = " ".join(m.value for m in at.sidebar.markdown)
+    assert "2 runs · 2 texts" in side
+    assert side.index("Other spec") < side.index("Audit export")  # the newest spec first
+    boxes = at.sidebar.checkbox
+    assert [b.key for b in boxes] == ["pick_r-0002", "pick_r-0001"]
+    assert "Deep" in boxes[0].label and "4 findings" not in boxes[0].label
+    assert "r-0002" in side and "Text ID" in side  # run id, findings, time and Text ID stay visible
+
+
+def test_ticking_a_run_shows_it_and_greys_other_specs(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    monkeypatch.chdir(tmp_path)
+    log = tmp_path / "runs.jsonl"
+    append_run(sample_run(), "Audit export", ARTIFACT, "m", path=log)
+    append_run(sample_run("Proceed"), "Other spec", ARTIFACT + " Edited.", "m", path=log)
+
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
+    at.session_state["runs_scope"] = "All runs"
+    at.run()
+    at.checkbox(key="pick_r-0001").check().run()
+    assert not at.exception
+    assert at.checkbox(key="pick_r-0002").disabled  # another spec can't be ticked alongside
+    page = " ".join(m.value for m in at.markdown)
+    assert "1 run · V1 of Audit export" in page and "The Gatekeeper" in page
+    assert next(b for b in at.button if b.key == "load_text").label == "Load this text"
+    at.button(key="hist_clear").click().run()
+    assert not at.checkbox(key="pick_r-0001").value and not at.checkbox(key="pick_r-0002").disabled
 
 
 def test_past_runs_can_be_opened_and_compared(tmp_path):
@@ -141,10 +167,10 @@ def test_get_another_opinion_reloads_a_past_text_with_its_opinions(monkeypatch, 
     assert record["artifact_text"] == ARTIFACT  # texts are kept from now on
 
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
-    at.session_state["hist_default"] = [0]  # as if the run were ticked in All runs
+    at.session_state["pick_r-0001"] = True  # as if the run were ticked in Your runs
     at.run()
-    button = next(b for b in at.button if b.key == "hist_reload")
-    assert not button.disabled and button.label == "Get another opinion"
+    button = next(b for b in at.button if b.key == "load_text")
+    assert not button.disabled and button.label == "Load this text"
     button.click().run()
     assert not at.exception
     assert at.text_area(key="artifact_text").value == ARTIFACT
@@ -152,3 +178,5 @@ def test_get_another_opinion_reloads_a_past_text_with_its_opinions(monkeypatch, 
     box = next(s for s in at.selectbox if s.label == "Model")
     assert box.options[-1] == "✓ Claude" and box.value != "claude"  # Claude answered; an unasked model is picked
     assert "Only one opinion so far" in " ".join(m.value for m in at.markdown)
+    assert at.checkbox(key="pick_r-0001").value  # the loaded opinion stays ticked
+    assert not any(b.key == "load_text" for b in at.button)  # it is the text in the box now

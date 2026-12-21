@@ -16,7 +16,7 @@ https://github.com/user-attachments/assets/494ce138-26bd-4e21-98ec-6c1c5b00a7e4
 
 V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison.
 
-V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the roast button, and each model's review opens in its own tab, with a strip showing where the verdicts agree and where they split. **Consolidate findings** then turns all the opinions into one short page with a checklist that follows your spec across versions, and **All runs** keeps every roast so you can compare versions or reload a past text. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
+V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the roast button, and each model's review opens in its own tab, with a strip showing where the verdicts agree and where they split. **Consolidate findings** then turns all the opinions into one short page with a checklist that follows your spec across versions, and **Your runs**, a side panel on the left, keeps every roast so you can compare versions or reload a past text. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
 
 ## Roadmap
 
@@ -160,9 +160,11 @@ Your browser opens the app at `http://localhost:8501`. The app runs only on your
 
 **Get another opinion.** Pick **GPT** or **Gemini** in the Model list. The button changes to **Get GPT's opinion**. Click it, and GPT's review opens in its own tab next to Claude's. The **Do the models agree?** panel shows each model's verdict and, if they disagree, where they split and which view to look at first. Models that have already answered are ticked (✓) in the list.
 
-Edit your text and click **Roast it again** to see whether the fixes landed. Opinions about the old text fade, and a note says they're still in your run history. Every run on the same text, with its model, is listed at the bottom so you can compare them.
+Edit your text and click **Roast it again** to see whether the fixes landed. Opinions about the old text fade, and a note says they're still in **Your runs**, the side panel on the left.
 
-To see everything you have ever roasted, open **All runs** at the very bottom. It lists every run, newest first, with its date, name, model, mode and verdict, and **Download as CSV** saves the list for a spreadsheet. Runs with the same Text ID were on exactly the same text. Tick one or more runs in the first column to open them below the list, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear** starts over. Runs on exactly the same text answer **Do these runs agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
+**Your runs**, the side panel on the left, lists every roast, grouped by spec and then by version (V1, V2…). Each run is a checkbox with its model, mode and verdict, and a small line under it with its findings, time and run ID. Runs under the same version (same Text ID) were on exactly the same text. **This spec** shows the spec you are working on; **All runs** shows everything.
+
+The results area at the top shows whatever is ticked. After a roast, that text's opinions are ticked for you, so it works as before. Tick older runs to compare them, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear** starts over. Runs on exactly the same text answer **Do the models agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
 
 Once two or more models have roasted the same text, **Consolidate findings** turns everything they said into one short page:
 
@@ -178,9 +180,9 @@ When you consolidate a **newer version** of the same spec and type, it also tell
 
 How it stays honest and short: it costs one call to the model set as `judge` in `models.toml` (Claude by default). The judge sees the opinions as A, B and C in random order, is told never to pick a winner, and must keep every line to 12 words without filler words. The app checks that every finding and strength is used exactly once, every citation exists and every line is short, and sends the reply back once if not. The bottom line, the sections and the top three are worked out by code, not by the AI. Results are saved in `consolidations.jsonl` and your ticks in `checklist.json`, both kept on your computer.
 
-You'll find the button under the opinions at the top, and in **All runs** when the runs you tick are on exactly the same text (if you tick two runs of the same model, its latest is used). Both places share the saved result. Critics name up to two strengths per roast from now on; older runs have none, so their consolidations show no "What's working".
+You'll find the button under the opinions in the results area, whenever the runs you tick are on exactly the same text (if you tick two runs of the same model, its latest is used). Critics name up to two strengths per roast from now on; older runs have none, so their consolidations show no "What's working".
 
-To ask another model about a past text, tick its run and click **Get another opinion**. The text goes back into the paste box at the top, with its type, context and earlier opinions, and the models not yet asked come first in the list. If you ticked several versions, the newest one is loaded (the note under the button says which). Runs saved before this feature only kept a fingerprint of the text, so roast that text once more to make it reloadable.
+To ask another model about a past text, tick its run and click **Load this text** in the results area. The text goes back into the paste box at the top, with its type, context and earlier opinions, and the models not yet asked come first in the list. If you ticked several versions, the newest one is loaded (the line next to the button says which). Runs saved before this feature only kept a fingerprint of the text, so roast that text once more to make it reloadable.
 
 The run log (`runs.jsonl`) keeps the text of each run so it can be reloaded. It stays on your computer and is never uploaded to GitHub.
 
@@ -195,10 +197,10 @@ The run log (`runs.jsonl`) keeps the text of each run so it can be reloaded. It 
 | "Credit balance is too low" | Add credit or a payment method in the Claude Console. |
 | A model shows "(needs OpenAI key)" or "(needs Gemini key)" | Add that key to `.env` (see "Optional: compare with GPT and Gemini"), then restart the app. |
 | GPT or Gemini shows "Did not answer" | Check that key's credit or limits. On Gemini's free tier, a deep roast (5 calls) can hit the per-minute limit: wait a minute or use a quick roast. Other models' opinions are not affected. |
-| No **Consolidate findings** button | It needs two or more models on exactly the same text and type, and hides while the text is edited. In All runs, the line under the comparison says what's missing. |
+| No **Consolidate findings** button | It needs two or more models on exactly the same text and type, and hides while the text is edited. When you tick runs, the line under the comparison says what's missing. |
 | "Consolidating did not work" | Check the judge model's key (`judge` in `models.toml`, Claude by default) and try again. |
 | A ⚠ note at the top of the consolidated view | The judge's reply needed repairing: anything it missed is listed on its own, so nothing is lost. Consolidating again after a new opinion usually clears it. |
-| **Get another opinion** is grey | That run was saved before texts were kept. Paste and roast the same text once, then it can be reloaded. |
+| **Load this text** is grey | That run was saved before texts were kept. Paste and roast the same text once, then it can be reloaded. |
 
 ### For developers
 

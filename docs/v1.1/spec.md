@@ -43,6 +43,8 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 
 ## Run history
 
+> **Later change:** All runs and the "Your runs on this text" table were replaced by **Your runs**, a side panel of checkboxes that drives the one results area at the top. Get another opinion became **Load this text** in that area, and Download as CSV was dropped. The rules below (lock to one spec and type, the comparison that adapts) still apply. See the README.
+
 All runs sits at the bottom of the page, collapsed, with a count such as "All runs · 7 runs on 3 texts". It works even when nothing is pasted.
 
 1. **The table lists every roast, newest first:** date, name, type, run, model, mode, findings, verdict, time and Text ID. Runs with the same Text ID were on exactly the same text. **Download as CSV** saves the whole list.

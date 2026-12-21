@@ -156,7 +156,8 @@ def test_asking_more_models_adds_opinions_and_compares_them(monkeypatch, tmp_pat
     at.button[0].click().run()
     assert "2 of 3 say Rework" in page_text(at)
     assert model_box(at).options == ["✓ Claude", "✓ GPT", "✓ Gemini"]
-    assert list(at.dataframe[0].value["Model"]) == ["Gemini", "GPT", "Claude"]
+    boxes = at.sidebar.checkbox  # Your runs, newest first, all three ticked
+    assert [b.label.split("**")[1] for b in boxes] == ["Gemini", "GPT", "Claude"] and all(b.value for b in boxes)
     assert asked == ["openai", "google"]  # direct keys, no OpenRouter
 
     at.text_area[0].input(ARTIFACT + " One more sentence.").run()
@@ -188,8 +189,8 @@ def test_clicking_a_critic_tile_opens_that_critic_in_the_critics_tab(monkeypatch
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
     at.text_area[0].input(ARTIFACT).run()
     at.button[0].click().run()
-    at.button(key="tilebtn_claude_gatekeeper").click().run()
+    at.button(key="tilebtn_run_r-0001_gatekeeper").click().run()
     assert not at.exception
-    assert at.session_state["inner_claude"] == "Critics"
+    assert at.session_state["inner_run_r-0001"] == "Critics"
     cards = [m.value for m in at.markdown if 'class="pra-card' in m.value]
     assert "pra-focus" in cards[0] and "The Gatekeeper" in cards[0]  # the clicked critic comes first
