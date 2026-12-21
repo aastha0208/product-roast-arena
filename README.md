@@ -2,10 +2,12 @@
 **Four AI critics roast you so your customers don't have to. Then a moderator weighs their views into one verdict.**
 
 Paste an idea, proposal, spec, pricing change or AI workflow. Four critics review it:
- **The Skeptical Buyer (Business)**
- **The 3 AM Engineer (Engineering)**
- **The Impatient User(UX or Customer)**
- **The Gatekeeper (Security and Compliance)**.
+
+- **The Skeptical Buyer** (Business)
+- **The 3 AM Engineer** (Engineering)
+- **The Impatient User** (UX or Customer)
+- **The Gatekeeper** (Security and Compliance)
+
 Then The Referee gives a stage-aware verdict: Proceed, Proceed with conditions, or Rework, names the biggest tension between the critics, and suggests the next move.
 
 ![Product Roast Arena: Claude, GPT and Gemini roast a spec, then their findings are consolidated into one short list](docs/media/product-roast-arena-demo.gif)
@@ -42,7 +44,7 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | `docs/v1/prototypes/03-v1-with-experiment/` | V1 direction: one simple user view, plus an experiment panel comparing Panel and Single prompt modes |
 | `docs/v1/prototypes/04-visual-refresh/` | The shipped look: critic colours and roast lines, verdict banner, scorecard, tabs, live progress |
 | `docs/v1/experiments/` | Real reports from the Panel vs Single prompt experiment |
-| `docs/v1.1/spec.md` | V1.1 spec: more opinions, run history, Get another opinion and Consolidate findings |
+| `docs/v1.1/spec.md` | V1.1 spec: more opinions, run history, reloading a past text and Consolidate findings |
 | `docs/v1.1/prototypes/` | V1.1 prototypes: more opinions, run history, reloading a past run, and the consolidated view ([which board shows what](docs/v1.1/prototypes/README.md)) |
 | `docs/media/` | Demo GIF and video |
 | `app.py`, `arena/` | The Streamlit app and the review engine: critics, The Referee, rules, run log, report |
@@ -167,7 +169,7 @@ Your browser opens the app at `http://localhost:8501`. The app runs only on your
 
 Edit your text and click **Roast it again** to see whether the fixes landed. Opinions about the old text fade, and a note says they're still in **Your runs**, the side panel on the left.
 
-**Your runs**, the side panel on the left, lists every roast, grouped by what you reviewed (its name and type) and then by version (V1, V2…). Each run is a checkbox with its model, mode and verdict, and a small line under it with its findings, time and run ID. Runs under the same version (same Text ID) were on exactly the same text. **Current** shows only what you are working on; **All Roasts** shows everything.
+**Your runs**, the side panel on the left, lists every roast, grouped by what you reviewed (its name and type) and then by version (V1, V2…). Each run is a checkbox with its model, mode and verdict, and a small line under it with its findings, time and run ID. Runs under the same version (same Text ID) were on exactly the same text. **Current** shows only what you are working on; **All Roasts** shows everything. To make more room, close the panel with the arrow at its top; the arrow at the top left of the page opens it again.
 
 The results area at the top shows whatever is ticked. After a roast, that text's opinions are ticked for you, so it works as before. Tick older runs to compare them, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear** starts over. Runs on exactly the same text answer **Do the models agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
 

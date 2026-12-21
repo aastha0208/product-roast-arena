@@ -16,8 +16,8 @@ Different models catch different problems and can disagree on whether something 
 | One tab (model pill) per model, each with the existing Verdict, Critics and Report views | A different model per critic (Later) |
 | An agreement strip with a "Where they split" note | Open models such as Llama and Mistral (after testing) |
 | Each model on its maker's key (Anthropic, OpenAI, Google), with OpenRouter as an optional fallback | Comparing different specs or types with each other |
-| **Run history:** All runs, opening and comparing past runs | |
-| **Get another opinion** on a past run | |
+| **Run history:** All runs, opening and comparing past runs (now the **Your runs** side panel) | |
+| **Get another opinion** on a past run (now **Load this text**) | |
 | **Consolidate findings** across models, with a checklist that follows the spec | |
 | Critics name up to two strengths per roast | |
 
@@ -58,6 +58,8 @@ All runs sits at the bottom of the page, collapsed, with a count such as "All ru
 
 ## Get another opinion on a past run
 
+> **Now:** this button is now **Load this text**, in the results area at the top. It appears when the ticked runs are on a different text from the one in the box, with a line saying which version it would load. Download as CSV was dropped. Steps 2, 3 and 5 still apply.
+
 1. **Get another opinion** sits next to Download as CSV and is enabled once a ticked run's text is known.
 2. Clicking it scrolls to the top with a note, for example "Loaded V2 of Scheduled audit-log export (Specification), with 2 earlier opinions."
 3. It restores the text, type and optional context, and the **latest opinion per model** on that exact text and type. Models already asked are ticked, unasked ones come first, and the button names the next one: "Get Gemini's opinion".
@@ -66,7 +68,7 @@ All runs sits at the bottom of the page, collapsed, with a count such as "All ru
 
 ## Consolidate findings
 
-Once two or more models have roasted the same text and type, an invitation appears under the opinions (and in All runs, for ticked runs on one text): "See all 3 opinions as one list", with **Consolidate findings** and "1 call with Claude · about 20 seconds".
+Once two or more models have roasted the same text and type, an invitation appears under the opinions (now in the one results area, whenever the ticked runs are on one text): "See all 3 opinions as one list", with **Consolidate findings** and "1 call with Claude · about 20 seconds".
 
 **The view, top to bottom:**
 1. **A roast line** about what most models raised, in the app's voice.
@@ -106,7 +108,7 @@ Once two or more models have roasted the same text and type, an invitation appea
 - Each opinion is a normal run in `runs.jsonl`, in the same review session as the first (same text). Each run now also keeps its text, so it can be reloaded.
 - `consolidations.jsonl` keeps each consolidation with the runs it was built from. `checklist.json` keeps ticked fixes. Both stay on the user's computer and are not committed.
 - Re-running a model shows the newest result; both runs stay in the log.
-- The "Your runs on this text" table gains a **Model** column.
+- The "Your runs on this text" table gains a **Model** column. (Now removed: the **Your runs** side panel shows each run's model.)
 - The Report tab downloads one file per model; a combined report is V1.2.
 
 ## Acceptance criteria
@@ -118,8 +120,8 @@ Once two or more models have roasted the same text and type, an invitation appea
 - [x] One model failing never hides the others.
 - [x] Without their keys, GPT and Gemini are marked and the button is disabled with a hint.
 - [ ] GPT and Gemini replies pass the same validation and rules as Claude's (needs live testing).
-- [x] All runs lists every run; ticking locks to one spec and type; the comparison adapts to same text, versions or a mix.
-- [x] Get another opinion restores the text, type, context and latest opinion per model.
+- [x] All runs (now the **Your runs** side panel) lists every run; ticking locks to one spec and type; the comparison adapts to same text, versions or a mix.
+- [x] Get another opinion (now **Load this text**) restores the text, type, context and latest opinion per model.
 - [x] Consolidation uses every finding and strength exactly once, checks every citation, and decides sections by code.
 - [x] A newer version reports which earlier fixes landed and which are still open.
 - [x] Tests cover all of the above with fake models.
