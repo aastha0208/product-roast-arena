@@ -3,14 +3,11 @@
     python -m streamlit run app.py
 """
 
-import csv
 import re
-import io
 import time
 import typing
 from html import escape
 
-import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
 
@@ -22,7 +19,7 @@ from arena.llm import model_label
 from arena.models import client_for, display_name, id_for, load_judge, load_models
 from arena.report import to_markdown
 from arena.review import run_review
-from arena.runlog import all_runs, append_run, local_time, runs_for, session_id
+from arena.runlog import all_runs, append_run, local_time, session_id
 from arena.schemas import Context, Evidence, PriorityFit, ReviewRun
 from arena.stages import ARTIFACT_TYPES, TYPE_HELP, stage_question
 from arena.panel import PANEL
@@ -44,7 +41,7 @@ BY_ID = {m.id: m for m in MODELS}
 JUDGE = load_judge(MODELS)
 
 load_dotenv()
-st.set_page_config(page_title="Product Roast Arena", page_icon="🔥", layout="wide")
+st.set_page_config(page_title="Product Roast Arena", page_icon="🔥", layout="wide", initial_sidebar_state="expanded")
 st.markdown(CSS, unsafe_allow_html=True)
 
 NOT_SET = "Not set"
@@ -61,7 +58,7 @@ def html(markup: str) -> None:
 
 
 def ask_to_consolidate(where: str) -> None:
-    st.session_state["consolidate_now"] = where  # "live" (the panel at the top) or "past" (All runs)
+    st.session_state["consolidate_now"] = where  # "results", the only place it is offered
 
 
 # --- Header and input ----------------------------------------------------------
@@ -119,7 +116,7 @@ with st.container(key="input"):
 
     too_short = len(artifact_text.split()) < 20
     with st.container(key="slot_controls"):
-        c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.05, 0.45, 1.7, 1.8], vertical_alignment="center")
+        c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.2, 0.5, 1.7, 0.6], vertical_alignment="center")
         pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
 
         def keep_pick() -> None:
@@ -160,7 +157,7 @@ with st.container(key="input"):
             html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
         if edited and not run_clicked:
             html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
-                 "They're still in your run history.</div>")
+                 "They're still in Your runs, on the left.</div>")
 
 progress_box = st.empty()  # the live progress card, filled when a roast runs (end of script)
 
@@ -327,7 +324,7 @@ def show_opinion(mid: str, entry: dict, model_name: str) -> None:
         with tab_report:
             report = to_markdown(run, name, model, run_id)
             st.download_button("Download report", report, key=f"dl_{mid}",
-                               file_name=f"roast-report-{run_id}-{mid}-{run.mode}.md", mime="text/markdown")
+                               file_name=f"roast-report-{run_id}-{run.mode}.md", mime="text/markdown")
             st.code(report, language="markdown", wrap_lines=True)
 
 
@@ -447,67 +444,24 @@ def consolidate_entry(n: int, where: str, extra: str = "") -> None:
             st.caption(f"1 call with {JUDGE.name} · about 20 seconds")
 
 
-cons_target = None  # (runs, run_ids, box) to consolidate at the end of the script, when asked from the top
-cons_target_past = None  # the same, when asked from All runs
+cons_target = None  # (runs, run_ids, box, meta) to consolidate at the end of the script, when asked
 
 
-
-running = picked if run_clicked else None
-shown = {} if (run_clicked and edited) else opinions  # a fresh start hides the old opinions
-if shown or running:
-    st.write("")
-    with st.container(key="stale" if edited and not run_clicked else "fresh"):
-        html(strip_html([(m.name, None if m.id == running else shown[m.id]["run"])
-                          for m in MODELS if m.id in shown or m.id == running]))
-        ids = [m.id for m in MODELS if m.id in shown]
-        with st.container(key="slot_consolidate"):
-            if len(ids) >= 2 and not running and not edited:
-                run_ids = {mid: shown[mid]["run_id"] for mid in ids}
-                saved = cons.find(run_ids)
-                if saved:
-                    show_consolidation(saved, "live", hist.version_numbers(all_runs()))
-                else:
-                    consolidate_entry(len(ids), "live")
-                    if ss.get("consolidate_where") != "past" and (err := ss.pop("cons_error", None)):
-                        st.error(f"Consolidating did not work: {err}")
-                    cons_box = st.empty()
-                    meta = {"session_id": session_id(artifact_text), "artifact_name": shown[ids[0]]["name"],
-                            "artifact_type": artifact_type}
-                    cons_target = ({mid: shown[mid]["run"] for mid in ids}, run_ids, cons_box, meta)
-        if ids:
-            active = ss.get("active") if ss.get("active") in ids else ids[0]
-            with st.container(key="models"):
-                tabs = st.tabs([BY_ID[i].name for i in ids], default=BY_ID[active].name, key=f"models_{ss.get('version', 0)}")
-                for mid, tab in zip(ids, tabs):
-                    with tab:
-                        show_opinion(mid, shown[mid], BY_ID[mid].name)
-
-# --- Your runs on this text -------------------------------------------------------
+# --- Runs: helpers ---------------------------------------------------------------------
 def run_model(r: dict) -> str:
     models = r.get("models") or {}
     return display_name(models.get("referee") or next(iter(models.values()), ""), MODELS)
 
 
-def run_row(r: dict) -> dict:
-    return {
-        "Run": r.get("run_id", ""),
-        "Model": run_model(r),
-        "Mode": "Deep" if r.get("mode") == "panel" else "Quick",
-        "Findings": r.get("finding_count", 0),
-        "Verdict": r.get("verdict_shown") or "none",
-        "Time (s)": r.get("seconds", 0),
-    }
+def run_model_id(r: dict) -> str | None:
+    models = r.get("models") or {}
+    return id_for(models.get("referee") or next(iter(models.values()), ""), MODELS)
 
 
-runs = runs_for(artifact_text) if artifact_text.strip() else []
-if runs:
-    st.write("")
-    with st.container(key="runs"):
-        html('<div class="pra-runs-title">Your runs on this text</div>'
-             '<div class="pra-runs-note">Every model and mode you have tried on this exact text.</div>')
-        st.dataframe([run_row(r) for r in reversed(runs)], hide_index=True, width="stretch")
+def run_mode(r: dict) -> str:
+    return "Deep" if r.get("mode") == "panel" else "Quick"
 
-# --- All runs ------------------------------------------------------------------------
+
 def op_card(name: str, verdict: str | None, gist: str) -> str:
     if not verdict:
         return (f'<div class="pra-op"><span class="pra-op-name">{escape(name)}</span>'
@@ -522,7 +476,8 @@ TONE_COLOR = {"better": "#067647", "worse": "#b42318"}
 
 
 def comparison_html(cmp: dict, runs_by_id: dict) -> str:
-    """The panel above opened past runs: one group per version (or one plain row for the same text)."""
+    """The panel above runs that are not one opinion per model on one text: one group per version
+    (or one plain row for the same text)."""
     parts = []
     for i, (group_label, cards, summary) in enumerate(cmp["groups"]):
         body = "".join(op_card(name, r.get("verdict_shown"), gist_of(runs_by_id[r["run_id"]])) for name, r in cards)
@@ -546,8 +501,11 @@ def gist_of(run: ReviewRun | None) -> str:
     return run.referee.verdict.next_move if run and run.referee and run.referee.status == "ok" else ""
 
 
+TICK = "pick_"  # the side panel's checkbox keys: pick_<run id>
+
+
 def reload_text(r: dict) -> None:
-    """'Get another opinion': put a past text back in the arena with its type, context and earlier opinions."""
+    """'Load this text': put a past text back in the arena with its type, context and earlier opinions."""
     history_now = all_runs()
     session, kind = r.get("session_id"), r.get("artifact_type", "")
     text = hist.saved_text(session, history_now)
@@ -562,8 +520,7 @@ def reload_text(r: dict) -> None:
     context = r.get("context") or {}
     ss["evidence"] = context.get("evidence") or NOT_SET
     ss["fit"] = context.get("priority_fit") or NOT_SET
-    latest = hist.latest_per_model(history_now, session, kind,
-                                   lambda x: id_for((x.get("models") or {}).get("referee") or "", MODELS))
+    latest = hist.latest_per_model(history_now, session, kind, run_model_id)
     restored = {}
     for mid, x in latest.items():
         try:
@@ -578,158 +535,221 @@ def reload_text(r: dict) -> None:
     ss["picked"] = unasked[0] if unasked else MODELS[0].id
     ss["active"] = next(reversed(restored), None) if restored else None
     ss["version"] = ss.get("version", 0) + 1
+    ss["pending_ticks"] = [x["run_id"] for x in restored.values()]  # the results show this text's opinions
     version = hist.version_numbers(history_now).get(session)
     n = len(restored)
     ss["loaded_note"] = (f"Loaded V{version} of {r.get('artifact_name', 'your text')} ({kind}), with {n} earlier "
                          f"{'opinion' if n == 1 else 'opinions'}. Pick a model to add another.")
 
 
-def clear_history_pick() -> None:
-    ss["hist_ver"] = ss.get("hist_ver", 0) + 1
-    ss["hist_default"], ss["hist_lock"] = [], None
+def clear_ticks() -> None:
+    for k in [k for k in ss if str(k).startswith(TICK)]:
+        ss[k] = False
+    ss["hist_lock"] = None
 
 
+VERDICT_COLOR = {"Proceed": "green", "Proceed with conditions": "orange", "Rework": "red"}
+
+
+def tick_label(r: dict) -> str:
+    verdict = r.get("verdict_shown")
+    short = "Proceed w/ conditions" if verdict == "Proceed with conditions" else verdict
+    badge = f":{VERDICT_COLOR[verdict]}-background[{short}]" if verdict in VERDICT_COLOR else ":gray-background[No verdict]"
+    return f"**{md_safe(run_model(r))}** · {run_mode(r)} · {badge}"
+
+
+def tick_detail(r: dict) -> str:
+    n = r.get("finding_count", 0)
+    when = local_time(r.get("timestamp", ""))[-5:]  # the time; the version line above has the day
+    return (f"{n} finding{'' if n == 1 else 's'} · {r.get('seconds', 0):.0f}s · {r.get('run_id', '')}"
+            + (f" · {when}" if when else ""))
+
+
+# --- Runs: the side panel ---------------------------------------------------------------
+# Every run is a checkbox, grouped by spec and then by version. The results area at the top shows
+# whatever is ticked. Only runs of one spec and type can be ticked together, because a different
+# type is judged against a different bar.
 history = all_runs()
-if history:
+newest_first = list(reversed(history))
+versions = hist.version_numbers(history)
+
+if (pending := ss.pop("pending_ticks", None)) is not None:  # after a roast or a load: tick that text's opinions
+    for k in [k for k in ss if str(k).startswith(TICK)]:
+        ss[k] = False
+    for rid in pending:
+        ss[TICK + rid] = True
+    ss["hist_lock"] = None
+
+ticked = [r for r in newest_first if ss.get(TICK + r.get("run_id", ""))]
+lock = hist.choose_lock(ticked, ss.get("hist_lock"))
+ss["hist_lock"] = lock
+for r in ticked:
+    if hist.spec_of(r) != lock:  # a run of another spec can't stay ticked
+        ss[TICK + r["run_id"]] = False
+ticked = [r for r in ticked if hist.spec_of(r) == lock]
+
+box_sid = session_id(artifact_text) if artifact_text.strip() else None
+box_spec = (derive_name(artifact_text, fallback=artifact_type), artifact_type) if artifact_text.strip() else None
+specs = list(dict.fromkeys(hist.spec_of(r) for r in newest_first))  # the newest roasted spec first
+current_spec = lock or (box_spec if box_spec in specs else None)
+
+with st.sidebar:
     texts = len({r.get("session_id") for r in history})
-    newest_first = list(reversed(history))
-    rows = [
-        {"Date": local_time(r.get("timestamp", "")), "Name": r.get("artifact_name", ""),
-         "Type": r.get("artifact_type", "")} | run_row(r) | {"Text ID": r.get("session_id", "")}
-        for r in newest_first
-    ]
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=list(rows[0]))
-    writer.writeheader()
-    writer.writerows(rows)
-
-    # Which runs are ticked, and which spec and type they lock the table to.
-    table_key = f"all_runs_table_{len(history)}_{ss.get('hist_ver', 0)}"
-    state = ss.get(table_key)
-    ticked_rows = sorted(state.selection.rows) if state is not None else list(ss.get("hist_default", []))
-    lock = hist.choose_lock([newest_first[i] for i in ticked_rows], ss.get("hist_lock"))
-    ss["hist_lock"] = lock
-    allowed = [i for i in ticked_rows if hist.spec_of(newest_first[i]) == lock]
-    if len(allowed) < len(ticked_rows):  # untick runs of another spec or type, and say why
-        left_out = [newest_first[i] for i in ticked_rows if i not in allowed]
-        same_name = all(r.get("artifact_name") == lock[0] for r in left_out)
-        ss["hist_msg"] = (f"{', '.join(r['run_id'] for r in left_out)} left out: "
-                          + ("roasted as a different type, so judged against a different bar."
-                             if same_name else "a different spec, so it can't be compared fairly."))
-        ss["hist_default"], ss["hist_ver"] = allowed, ss.get("hist_ver", 0) + 1
-        st.rerun()
-
-    st.write("")
-    with st.expander(f"All runs · {len(history)} {'run' if len(history) == 1 else 'runs'} on "
-                     f"{texts} {'text' if texts == 1 else 'texts'}", key="all_runs", on_change="rerun"):
-        html('<div class="pra-runs-note">Everything you have roasted, newest first. Tick runs of the same spec '
-             'and type to open and compare them below. Runs with the same Text ID were on exactly the same text.</div>')
+    count = f"{len(history)} {'run' if len(history) == 1 else 'runs'} · {texts} {'text' if texts == 1 else 'texts'}"
+    html(f'<div class="pra-side-head"><b>Your runs</b><span>{count if history else ""}</span></div>')
+    if not history:
+        st.caption("Every roast you do is listed here. Tick runs to see them at the top.")
+    else:
+        scope = st.segmented_control("Show", ["This spec", "All runs"], default="This spec", key="runs_scope",
+                                     label_visibility="collapsed", width="stretch")
+        one_spec = scope != "All runs" and current_spec is not None
+        for spec in [current_spec] if one_spec else specs:
+            spec_runs = [r for r in newest_first if hist.spec_of(r) == spec]
+            other = lock is not None and spec != lock
+            with st.container(border=True):
+                html(f'<div class="pra-side-spec{" pra-side-grey" if other else ""}"><b>{escape(spec[0] or "Untitled")}</b>'
+                     f' · {escape(spec[1])}</div>')
+                for sid in dict.fromkeys(r.get("session_id") for r in spec_runs):
+                    runs_of_text = [r for r in spec_runs if r.get("session_id") == sid]
+                    where_text = "the text in the box" if sid == box_sid else hist.day(runs_of_text[0].get("timestamp", ""))
+                    html(f'<div class="pra-side-ver">V{versions.get(sid, "?")} · {escape(where_text)}'
+                         f'<span>Text ID {escape(sid or "")}</span></div>')
+                    for r in runs_of_text:
+                        st.checkbox(tick_label(r), key=TICK + r["run_id"], disabled=other)
+                        html(f'<div class="pra-side-detail">{escape(tick_detail(r))}</div>')
+        if one_spec and len(specs) > 1:
+            rows = "".join(f"<div>{escape(s[0] or 'Untitled')} · {escape(s[1])} · "
+                           f"{sum(1 for r in history if hist.spec_of(r) == s)} runs</div>" for s in specs if s != current_spec)
+            html(f'<div class="pra-side-other"><b>Other specs (see All runs)</b>{rows}</div>')
         if lock:
-            c_note, c_clear = st.columns([6, 1], vertical_alignment="center")
-            c_note.markdown(f'<div class="pra-lock">Comparing runs of <b>{escape(lock[0])}</b> ({escape(lock[1])}). '
-                            'Runs of other specs or types are greyed out, because they can\'t be compared fairly.</div>',
-                            unsafe_allow_html=True)
-            c_clear.button("Clear", key="hist_clear", on_click=clear_history_pick, width="stretch")
-        if ss.get("hist_msg"):
-            st.info(ss.pop("hist_msg"))
+            st.caption("Other specs are greyed out while you compare this one, because they can't be compared fairly.")
+        st.caption(f"{len(ticked)} ticked · showing at the top" if ticked else "Tick runs to see them at the top.")
+        st.button("Clear", key="hist_clear", on_click=clear_ticks, disabled=not ticked, width="stretch")
 
-        def grey_other_specs(row):
-            other = lock is not None and hist.spec_of(newest_first[row.name]) != lock
-            return ["color: #b3b8c2" if other else ""] * len(row)
 
-        frame = pd.DataFrame(rows)
-        st.dataframe(frame.style.apply(grey_other_specs, axis=1).format({"Time (s)": "{:.1f}"}), hide_index=True, width="stretch",
-                     on_select="rerun", selection_mode="multi-row", key=table_key,
-                     selection_default={"selection": {"rows": list(ss.get("hist_default", []))}})
-        # "Get another opinion" reloads the newest ticked text into the arena.
-        newest = newest_first[min(allowed)] if allowed else None
-        can_reload = bool(newest and hist.saved_text(newest.get("session_id"), history))
-        several = len({newest_first[i].get("session_id") for i in allowed}) > 1
-        version_no = hist.version_numbers(history).get(newest.get("session_id")) if newest else None
-        with st.container(horizontal=True, vertical_alignment="center", key="hist_buttons"):
-            st.button("Get another opinion",
-                      type="primary", key="hist_reload", disabled=not can_reload, width="content",
-                      on_click=reload_text, args=(newest,) if newest else ())
-            st.download_button("Download as CSV", buffer.getvalue(), file_name="roast-runs.csv",
-                               mime="text/csv", key="dl_all_runs", width="content")
-        if not newest:
-            help_text = "Tick a run to reload its text."
-        elif not can_reload:
-            help_text = "This run was saved before texts were kept. Roast the same text once, and it can be reloaded."
-        elif several:
-            help_text = f"Loads the newest version you ticked (V{version_no}), back at the top."
-        else:
-            help_text = "Puts this text back at the top with its earlier opinions."
-        st.caption(help_text)
+# --- Results: whatever is ticked in the side panel ---------------------------------------
+running = picked if run_clicked else None
+opened = []  # ticked runs, oldest first
+past = {}  # run id -> ReviewRun
+broken = []
+for r in reversed(ticked):
+    try:
+        past[r["run_id"]] = ReviewRun.model_validate(r["run"])
+        opened.append(r)
+    except Exception:
+        broken.append(r.get("run_id", "?"))
 
-        opened = [newest_first[i] for i in reversed(allowed)]  # oldest first
-        past = {}
-        for r in opened:
-            try:
-                past[r["run_id"]] = ReviewRun.model_validate(r["run"])
-            except Exception:
-                st.warning(f"Run {r.get('run_id', '?')} could not be opened. Its saved data is incomplete.")
-        opened = [r for r in opened if r["run_id"] in past]
+sids = list(dict.fromkeys(r.get("session_id") for r in opened))
+many_texts = len(sids) > 1
+on_box_text = bool(opened) and sids == [box_sid]
+old_sid = session_id(ss["opinion_key"][0]) if ss.get("opinion_key") else None
+stale = edited and not run_clicked and bool(opened) and sids == [old_sid]
+if running and (edited or not on_box_text):
+    opened = []  # a fresh start hides the runs on another text
+
+model_ids = [run_model_id(r) for r in opened]
+one_per_model = not many_texts and None not in model_ids and len(set(model_ids)) == len(model_ids)
+if one_per_model:  # one opinion per model on one text: show them in the usual model order
+    order_of = {m.id: i for i, m in enumerate(MODELS)}
+    opened.sort(key=lambda r: order_of[run_model_id(r)])
+
+
+def result_label(r: dict) -> str:
+    prefix = f"V{versions.get(r.get('session_id'), '?')} · " if many_texts else ""
+    return f"{prefix}{run_model(r)} · {run_mode(r)}"
+
+
+base_labels = [result_label(r) for r in opened]
+labels = {r["run_id"]: base + (f" · {r['run_id']}" if base_labels.count(base) > 1 else "")
+          for r, base in zip(opened, base_labels)}
+
+if opened or running or broken:
+    st.write("")
+    with st.container(key="stale" if stale else "fresh"):
+        for rid in broken:
+            st.warning(f"Run {rid} could not be opened. Its saved data is incomplete.")
         if opened:
-            versions = hist.version_numbers(history)
-            many_texts = len({r.get("session_id") for r in opened}) > 1
+            first = opened[0]
+            newest = max(opened, key=lambda r: (versions.get(r.get("session_id"), 0), r.get("timestamp", "")))
+            name = first.get("artifact_name", "") or "your text"
+            if many_texts:
+                which = ", ".join(f"V{versions.get(s, '?')}" for s in sorted(sids, key=lambda s: versions.get(s, 0)))
+                what = f"{len(opened)} runs · {which} of {name}"
+            else:
+                what = (f"{len(opened)} {'run' if len(opened) == 1 else 'runs'} · V{versions.get(sids[0], '?')} of {name}"
+                        + (" · the text in the box" if on_box_text else ""))
+            html(f'<div class="pra-results-head"><b>Results</b><span>{escape(what)}</span></div>')
+            newest_sid = newest.get("session_id")
+            if newest_sid != box_sid and not stale and not running:  # runs on a past text: offer to load it
+                can_reload = bool(hist.saved_text(newest_sid, history))
+                with st.container(horizontal=True, vertical_alignment="center", key="load_line"):
+                    html(f'<div class="pra-load">{"The newest version you ticked is" if many_texts else "These runs are on"} '
+                         f'V{versions.get(newest_sid, "?")} of {escape(name)}, which is not the text in the box.</div>')
+                    st.button("Load this text", key="load_text", on_click=reload_text, args=(newest,),
+                              disabled=not can_reload, width="content")
+                if not can_reload:
+                    st.caption("This run was saved before texts were kept. Roast the same text once, and it can be reloaded.")
 
-            def label(r: dict) -> str:
-                mode = "Deep" if r.get("mode") == "panel" else "Quick"
-                prefix = f"V{versions.get(r.get('session_id'), '?')} · " if many_texts else ""
-                return f"{prefix}{run_model(r)} · {mode} · {r['run_id']}"
-
+        if one_per_model or running:
+            cards = [(run_model(r), past[r["run_id"]]) for r in opened if run_model_id(r) != running]
+            if running:
+                cards.append((BY_ID[running].name, None))
+            html(strip_html(cards))
+        else:
             def tension(r: dict) -> str:
                 run = past[r["run_id"]]
                 return run.referee.verdict.biggest_tension if run.referee and run.referee.status == "ok" else ""
 
-            cmp = hist.compare(opened, versions, label, tension)
-            st.write("")
-            html(comparison_html(cmp, past))
-            per_model = {}
-            for r in opened:  # oldest first, so the latest run per model wins
-                models_used = r.get("models") or {}
-                mid = id_for(models_used.get("referee") or next(iter(models_used.values()), ""), MODELS)
-                if mid:
-                    per_model[mid] = r
-            if many_texts:  # merging findings about different versions would mix fixed and unfixed issues
+            html(comparison_html(hist.compare(opened, versions, lambda r: labels[r["run_id"]], tension), past))
+
+        per_model = {}
+        for r in sorted(opened, key=lambda r: r.get("timestamp", "")):  # oldest first, so the latest run per model wins
+            if mid := run_model_id(r):
+                per_model[mid] = r
+        with st.container(key="slot_consolidate"):
+            if running or stale or len(opened) < 2:
+                pass
+            elif many_texts:  # merging findings about different versions would mix fixed and unfixed issues
                 st.caption("Consolidate findings works on runs of exactly the same text. These runs are on different "
                            "versions, so tick runs that share one Text ID.")
             elif len(per_model) < 2:
                 st.caption("To consolidate findings, tick runs from at least two different models on this text.")
             else:
-                past_ids = {m.id: per_model[m.id]["run_id"] for m in MODELS if m.id in per_model}
-                with st.container(key="slot_consolidate_past"):
-                    saved = cons.find(past_ids)
-                    if saved:
-                        show_consolidation(saved, "past", hist.version_numbers(history))
-                    else:
-                        consolidate_entry(len(per_model), "past",
-                                          " Only the latest run of each model is used." if len(per_model) < len(opened) else "")
-                        if ss.get("consolidate_where") == "past" and (err := ss.pop("cons_error", None)):
-                            st.error(f"Consolidating did not work: {err}")
-                        past_box = st.empty()
-                        first = opened[-1]
-                        meta = {"session_id": first.get("session_id", ""), "artifact_name": first.get("artifact_name", ""),
-                                "artifact_type": first.get("artifact_type", "")}
-                        cons_target_past = ({mid: past[r["run_id"]] for mid, r in per_model.items()}, past_ids, past_box, meta)
-            with st.container(key="models_past"):
-                tabs = st.tabs([label(r) for r in opened], default=label(opened[-1]),
-                               key=f"past_{'-'.join(r['run_id'] for r in opened)}")
+                run_ids = {m.id: per_model[m.id]["run_id"] for m in MODELS if m.id in per_model}
+                saved = cons.find(run_ids)
+                if saved:
+                    show_consolidation(saved, "results", versions)
+                else:
+                    consolidate_entry(len(per_model), "results",
+                                      " Only the latest run of each model is used." if len(per_model) < len(opened) else "")
+                    if err := ss.pop("cons_error", None):
+                        st.error(f"Consolidating did not work: {err}")
+                    cons_box = st.empty()
+                    meta = {"session_id": first.get("session_id", ""), "artifact_name": first.get("artifact_name", ""),
+                            "artifact_type": first.get("artifact_type", "")}
+                    cons_target = ({mid: past[per_model[mid]["run_id"]] for mid in run_ids}, run_ids, cons_box, meta)
+
+        if opened:
+            active = [r for r in opened if run_model_id(r) == ss.get("active")]
+            default = (active or opened)[-1]
+            with st.container(key="models"):
+                tabs = st.tabs([labels[r["run_id"]] for r in opened], default=labels[default["run_id"]],
+                               key=f"results_{'-'.join(r['run_id'] for r in opened)}_{ss.get('version', 0)}")
                 for r, tab in zip(opened, tabs):
                     with tab:
-                        show_opinion(f"past_{r['run_id']}", {"run": past[r["run_id"]], "name": r.get("artifact_name", ""),
-                                                             "model": (r.get("models") or {}).get("referee", ""),
-                                                             "seconds": r.get("seconds", 0), "run_id": r["run_id"]},
+                        show_opinion(f"run_{r['run_id']}", {"run": past[r["run_id"]], "name": r.get("artifact_name", ""),
+                                                            "model": (r.get("models") or {}).get("referee", ""),
+                                                            "seconds": r.get("seconds", 0), "run_id": r["run_id"]},
                                      run_model(r))
+elif history:
+    st.write("")
+    html('<div class="pra-empty">Tick runs in <b>Your runs</b> on the left to see their results here.</div>')
 
 
 # --- Run, with live progress (last, so everything above stays on screen meanwhile) ---
 where = ss.pop("consolidate_now", None)
-target = cons_target if where == "live" else cons_target_past if where == "past" else None
-if target and not run_clicked:
-    ss["consolidate_where"] = where
-    runs_to_join, ids_to_join, cons_box, meta = target
+if where and cons_target and not run_clicked:
+    runs_to_join, ids_to_join, cons_box, meta = cons_target
     versions_now = hist.version_numbers(all_runs())
     earlier = cons.earlier_version(meta["session_id"], meta["artifact_name"], meta["artifact_type"])
     if earlier and versions_now.get(earlier.session_id, 0) >= versions_now.get(meta["session_id"], 0):
@@ -774,5 +794,6 @@ if run_clicked:
     ss["opinions"][picked] = {"run": run, "name": name, "model": model, "seconds": seconds, "run_id": record["run_id"]}
     ss["opinion_key"] = (artifact_text, artifact_type)
     ss["active"] = picked
+    ss["pending_ticks"] = [o["run_id"] for o in ss["opinions"].values()]  # the results show this text's opinions
     ss["version"] = ss.get("version", 0) + 1  # reopen the model tabs on the newest opinion
     st.rerun()

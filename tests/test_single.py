@@ -93,5 +93,5 @@ def test_quick_roast_is_the_default_and_runs_are_listed(monkeypatch, tmp_path):
     assert at.toggle(key="deep").value is False
     at.button[0].click().run()
     assert not at.exception
-    table = at.dataframe[0].value
-    assert list(table["Mode"]) == ["Quick"] and list(table["Verdict"]) == ["Rework"]
+    box = at.sidebar.checkbox[0]  # listed in Your runs, and ticked
+    assert "Quick" in box.label and "Rework" in box.label and box.value
