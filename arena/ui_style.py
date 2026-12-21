@@ -15,7 +15,9 @@ html, body, .stApp, .stMarkdown, button, input, select, label, p, li, [data-test
   font-family: Inter, sans-serif !important; }
 .stApp { background: #f7f7f9; color: #1d2433; }
 .block-container { max-width: 1120px; padding-top: 2.2rem; padding-bottom: 4rem; }
-header[data-testid="stHeader"] { display: none; }
+header[data-testid="stHeader"] { background: transparent; }
+/* Keep the header for its expand-sidebar button; hide the rest of it. */
+[data-testid="stToolbarActions"], [data-testid="stMainMenu"], [data-testid="stAppDeployButton"], [data-testid="stStatusWidget"], [data-testid="stDecoration"] { display: none; }
 
 /* Header */
 .pra-hero { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
