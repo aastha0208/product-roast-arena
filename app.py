@@ -21,7 +21,7 @@ from arena.models import client_for, display_name, id_for, load_judge, load_mode
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import all_runs, append_run, local_time, session_id
-from arena.schemas import Context, Evidence, PriorityFit, ReviewRun
+from arena.schemas import VERDICT_MEANING, Context, Evidence, PriorityFit, ReviewRun
 from arena.stages import ARTIFACT_TYPES, TYPE_HELP, stage_question
 from arena.panel import PANEL
 from arena.personas import load_persona
@@ -228,6 +228,7 @@ def verdict_html(run: ReviewRun, run_id: str, model_name: str) -> str:
         f'<div class="pra-banner" style="background:{bg};border-color:{border}">'
         f'<div class="pra-banner-left"><span class="pra-eyebrow" style="color:{fg}">{question}</span>'
         f'<span class="pra-verdict" style="color:{fg}">{escape(run.verdict_shown)}</span>'
+        f'<span class="pra-meaning" style="color:{fg}">{escape(VERDICT_MEANING[run.verdict_shown])}</span>'
         f'<span class="pra-banner-note" style="color:{fg}">The Referee · {escape(model_name)} · {mode_name} · {escape(run_id)}</span>{override}</div>'
         f'<div class="pra-banner-right"><div><b>Biggest tension:</b> {escape(v.biggest_tension)}</div>'
         f'<div><b>Top fixes</b>{fixes}</div></div></div>'

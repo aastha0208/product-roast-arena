@@ -5,9 +5,10 @@ from pathlib import Path
 
 from arena.panel import PANEL
 from arena.personas import load_persona
+from arena.referee import PROMPT
 from arena.review import run_review
 from arena.rules import allowed_verdicts, apply_rules
-from arena.schemas import Context, CriticResult, CriticReview
+from arena.schemas import VERDICT_MEANING, VERDICT_ORDER, Context, CriticResult, CriticReview
 
 ARTIFACT = (Path(__file__).resolve().parent.parent / "examples" / "audit_log_export.md").read_text()
 
@@ -17,6 +18,11 @@ def critic(severity, status="ok"):
         return CriticResult(persona_id="x", model="m", status="error", error="down")
     review = CriticReview(persona_id="x", persona_name="X", role="R", severity=severity, headline="h", findings=[])
     return CriticResult(persona_id="x", model="m", status="ok", review=review)
+
+
+def test_every_verdict_is_defined_for_the_referee_and_the_user():
+    assert set(VERDICT_MEANING) == set(VERDICT_ORDER)
+    assert all(f'- "{v}": ' in PROMPT for v in VERDICT_ORDER)
 
 
 # --- rules -----------------------------------------------------------------

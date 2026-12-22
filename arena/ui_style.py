@@ -83,6 +83,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .pra-banner-left { flex: 0 0 230px; display: flex; flex-direction: column; gap: 8px; }
 .pra-eyebrow { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .pra-verdict { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+.pra-meaning { font-size: 16px; font-weight: 600; line-height: 1.4; }
 .pra-banner-note { font-size: 13px; }
 .pra-banner-right { flex: 999 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 14px; font-size: 15.5px; line-height: 1.5; }
 .pra-fix { display: flex; gap: 10px; align-items: flex-start; margin-top: 6px; }

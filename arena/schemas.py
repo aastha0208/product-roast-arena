@@ -91,6 +91,13 @@ class CriticResult(BaseModel):
 Verdict = Literal["Proceed", "Proceed with conditions", "Rework"]
 VERDICT_ORDER: tuple[Verdict, ...] = ("Proceed", "Proceed with conditions", "Rework")
 
+# Shown to users next to the verdict. The Referee's fuller definitions are in prompts/referee.md; keep the two in step.
+VERDICT_MEANING: dict[Verdict, str] = {
+    "Proceed": "Ready for the next step. Tidy up what remains as you go.",
+    "Proceed with conditions": "The direction is sound. Close the top fixes as you move ahead.",
+    "Rework": "Not ready yet. Revise the plan, then roast it again.",
+}
+
 Evidence = Literal["Just a hunch", "Experienced repeatedly", "Others asked for it", "Someone committed to a pilot"]
 PriorityFit = Literal["Directly supports", "Unsure", "Would delay", "Conflicts"]
 
