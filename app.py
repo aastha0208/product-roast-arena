@@ -158,17 +158,20 @@ if VIEW == "new":
 
         too_short = len(artifact_text.split()) < 20
         with st.container(key="slot_controls"):
-            c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.2, 0.5, 1.7, 0.6], vertical_alignment="center")
+            # Each control takes the width it needs, and the row wraps when it runs out, so no label is squeezed.
+            with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
+                c_run, c_deep = st.container(width="content"), st.container(width="content")
+                c_pick = st.container(horizontal=True, vertical_alignment="center", gap="small", width="content")
             pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
 
             def keep_pick() -> None:
                 ss["picked"] = model_id_of(ss[pick_key])
 
-            c_label.markdown("**Model**")
-            picked = c_model.selectbox(
+            c_pick.markdown("**Model**", width="content")
+            picked = c_pick.selectbox(
                 "Model", order, index=order.index(ss["picked"]) if ss["picked"] in order else 0, key=pick_key,
                 format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available(), BY_ID[i].needs),
-                on_change=keep_pick, label_visibility="collapsed",
+                on_change=keep_pick, label_visibility="collapsed", width=245,
             )
             picked = ss["picked"] = model_id_of(picked)
             choice = BY_ID[picked]
