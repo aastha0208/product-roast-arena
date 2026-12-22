@@ -12,7 +12,7 @@ Then The Referee gives a stage-aware verdict: Proceed, Proceed with conditions, 
 
 ![Product Roast Arena: Claude, GPT and Gemini roast a spec, then their findings are consolidated into one short list](docs/media/product-roast-arena-demo.gif)
 
-**[Watch the full demo as a video](docs/media/product-roast-arena-demo.mp4)** (1 minute, sharper than the GIF): try the sample spec, get Claude's roast, ask GPT and Gemini for second and third opinions, then consolidate them into one short list.
+**[Watch the full demo as a video](docs/media/product-roast-arena-demo.mp4)** (just over a minute, sharper than the GIF): try the sample spec, get Claude's quick roast, ask GPT for a second opinion and Gemini for a third in Deep mode, then consolidate them into one short list.
 
 *The demo is the real app with sample replies in place of live AI calls, so answers arrive faster than they will for you.*
 
