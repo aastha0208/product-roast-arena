@@ -80,7 +80,7 @@ if "artifact_type" not in st.session_state:
     st.session_state["artifact_type"] = "Specification"
 
 # Two views: "new" shows the input to roast something; "review" shows only the results of the runs ticked in
-# Your runs. Ticking a run opens the review view; + New roast or Load this text opens the new one.
+# All Roasts. Ticking a run opens the review view; + New Roast or Load this text opens the new one.
 DRAFT_KEYS = ("artifact_text", "artifact_type", "new_type", "evidence", "fit", "deep")
 for k in DRAFT_KEYS:  # a widget's value is dropped when it isn't drawn; keep the draft while reviewing
     if k in st.session_state:
@@ -198,10 +198,10 @@ if VIEW == "new":
                 html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
             if edited and not run_clicked:
                 html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
-                     "They're still in Your runs, on the left.</div>")
+                     "They're still in All Roasts, on the left.</div>")
         if artifact_text or opinions:
             st.button("Start fresh", key="start_fresh", on_click=start_fresh, type="tertiary", icon=":material/restart_alt:",
-                      help="Empty the box to roast something new. Your earlier runs stay in Your runs.")
+                      help="Empty the box to roast something new. Your earlier runs stay in All Roasts.")
 
 progress_box = st.empty()  # the live progress card, filled when a roast runs (end of script)
 
@@ -637,7 +637,17 @@ box_sid = session_id(artifact_text) if artifact_text.strip() else None
 specs = list(dict.fromkeys(hist.spec_of(r) for r in newest_first))  # the newest roasted spec first
 
 def new_roast() -> None:
-    """+ New roast: show the input again, with the draft and its own opinions as they were."""
+    """+ New Roast: an empty box for something new. A roasted text goes (it stays in All Roasts); a draft
+    that was never roasted stays in the box, so nothing typed is lost."""
+    ss["view"] = "new"
+    if ss.get("opinions") and not edited:
+        start_fresh()
+    else:
+        ss["pending_ticks"] = []
+
+
+def back_to_roast() -> None:
+    """Back to this roast: the input again, with the text and its own opinions as they were."""
     ss["view"] = "new"
     ss["pending_ticks"] = [o["run_id"] for o in ss.get("opinions", {}).values()] if not edited else []
 
@@ -647,12 +657,11 @@ def to_review() -> None:
 
 
 with st.sidebar:
-    st.button("New roast", key="new_roast", icon=":material/add:", on_click=new_roast, width="stretch",
-              type="primary" if VIEW == "review" else "secondary")
+    st.button("New Roast", key="new_roast", icon=":material/add:", on_click=new_roast, width="stretch", type="primary")
     html('<div class="pra-side-sep"></div>')
     texts = len({r.get("session_id") for r in history})
     count = f"{len(history)} {'run' if len(history) == 1 else 'runs'} · {texts} {'text' if texts == 1 else 'texts'}"
-    html(f'<div class="pra-side-head"><b>Your runs</b><span>{count if history else ""}</span></div>')
+    html(f'<div class="pra-side-head"><b>All Roasts</b><span>{count if history else ""}</span></div>')
     if not history:
         st.caption("Every roast you do is listed here. Tick runs to see them at the top.")
     else:
@@ -732,7 +741,7 @@ if opened or running or broken:
             if VIEW == "review" and newest_sid == box_sid:  # the text in the box: just go back to it
                 with st.container(horizontal=True, vertical_alignment="center", key="load_line"):
                     html(f'<div class="pra-load">These runs are on the text you were working on.</div>')
-                    st.button("Back to this roast", key="back_to_roast", on_click=new_roast, width="content")
+                    st.button("Back to this roast", key="back_to_roast", on_click=back_to_roast, width="content")
             elif newest_sid != box_sid and not stale and not running:  # runs on a past text: offer to load it
                 can_reload = bool(hist.saved_text(newest_sid, history))
                 with st.container(horizontal=True, vertical_alignment="center", key="load_line"):
@@ -796,8 +805,8 @@ if opened or running or broken:
                                      run_model(r))
 elif history and VIEW == "review":
     st.write("")
-    html('<div class="pra-empty">Tick runs in <b>Your runs</b> on the left to see their results here, '
-         'or click <b>New roast</b> to roast something new.</div>')
+    html('<div class="pra-empty">Tick runs in <b>All Roasts</b> on the left to see their results here, '
+         'or click <b>New Roast</b> to roast something new.</div>')
 
 
 # --- Run, with live progress (last, so everything above stays on screen meanwhile) ---

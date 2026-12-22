@@ -181,7 +181,7 @@ def test_get_another_opinion_reloads_a_past_text_with_its_opinions(monkeypatch, 
     assert not any(b.key == "load_text" for b in at.button)  # it is the text in the box now
 
 
-def test_reviewing_a_run_hides_the_input_and_new_roast_brings_back_the_draft(monkeypatch, tmp_path):
+def test_reviewing_a_run_hides_the_input_and_new_roast_gives_an_empty_box(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_API_KEY", "test")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("arena.llm.client_from_env", lambda: ScriptedClient(referee_replies=[referee_reply("Rework")]))
@@ -200,14 +200,24 @@ def test_reviewing_a_run_hides_the_input_and_new_roast_brings_back_the_draft(mon
     assert "pra-results-head" in page and "The Gatekeeper" in page
     assert any(b.key == "back_to_roast" for b in at.button)
 
-    at.button(key="new_roast").click().run()  # back to the input, with the draft and its opinion
+    at.button(key="back_to_roast").click().run()  # back to the input, with the text and its opinion
     assert not at.exception
     assert at.text_area[0].value == ARTIFACT
     assert at.checkbox(key="pick_r-0001").value
 
-    at.button(key="start_fresh").click().run()  # an empty box for something new; the run stays in Your runs
+    at.button(key="start_fresh").click().run()  # an empty box for something new; the run stays in All Roasts
     assert at.text_area[0].value == ""
     assert not at.checkbox(key="pick_r-0001").value
+
+    at.checkbox(key="pick_r-0001").check().run()  # review again, then New Roast: an empty box
+    at.button(key="new_roast").click().run()
+    assert not at.exception
+    assert at.text_area[0].value == "" and not at.checkbox(key="pick_r-0001").value
+
+    at.text_area[0].input("A draft I have not roasted yet.").run()  # an unroasted draft survives New Roast
+    at.checkbox(key="pick_r-0001").check().run()
+    at.button(key="new_roast").click().run()
+    assert at.text_area[0].value == "A draft I have not roasted yet."
 
 
 def test_a_model_label_left_in_the_pick_does_not_break_either_view(monkeypatch, tmp_path):

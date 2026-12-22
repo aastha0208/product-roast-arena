@@ -148,7 +148,7 @@ header[data-testid="stHeader"] { background: transparent; }
 [class*="st-key-tile_"][class*="_gatekeeper"] button { border-top-color: #b42318 !important; }
 .pra-focus { box-shadow: 0 0 0 3px #fde68a, 0 8px 20px rgba(16,24,40,.10); }
 
-/* Your runs: the side panel */
+/* All Roasts: the side panel */
 [data-testid="stSidebar"][data-collapsed="false"] { min-width: 380px; }
 .pra-side-sep { border-top: 1px solid #e4e7ec; margin: 2px 0 4px; }
 .pra-side-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
