@@ -190,7 +190,7 @@ if VIEW == "new":
                 html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
                      "They're still in Your runs, on the left.</div>")
         if artifact_text or opinions:
-            st.button("Start fresh", key="start_fresh", on_click=start_fresh, type="tertiary",
+            st.button("Start fresh", key="start_fresh", on_click=start_fresh, type="tertiary", icon=":material/restart_alt:",
                       help="Empty the box to roast something new. Your earlier runs stay in Your runs.")
 
 progress_box = st.empty()  # the live progress card, filled when a roast runs (end of script)
