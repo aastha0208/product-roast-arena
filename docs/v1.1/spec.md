@@ -16,7 +16,7 @@ Different models catch different problems and can disagree on whether something 
 | One tab (model pill) per model, each with the existing Verdict, Critics and Report views | A different model per critic (Later) |
 | An agreement strip with a "Where they split" note | Open models such as Llama and Mistral (after testing) |
 | Each model on its maker's key (Anthropic, OpenAI, Google), with OpenRouter as an optional fallback | Comparing different specs or types with each other |
-| **Run history:** All runs, opening and comparing past runs (now the **Your runs** side panel) | |
+| **Run history:** All runs, opening and comparing past runs (now the **All Roasts** side panel) | |
 | **Get another opinion** on a past run (now **Load this text**) | |
 | **Consolidate findings** across models, with a checklist that follows the spec | |
 | Critics name up to two strengths per roast | |
@@ -43,7 +43,7 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 
 ## Run history
 
-> **Later change:** All runs and the "Your runs on this text" table were replaced by **Your runs**, a side panel of checkboxes that drives the one results area at the top. Get another opinion became **Load this text** in that area, and Download as CSV was dropped. The rules below (lock to one spec and type, the comparison that adapts) still apply. See the README.
+> **Later change:** All runs and the "Your runs on this text" table were replaced by **All Roasts**, a side panel of checkboxes that drives the one results area at the top (see [Later changes](#later-changes)). Get another opinion became **Load this text** in that area, and Download as CSV was dropped. The rules below (lock to one spec and type, the comparison that adapts) still apply. See the README.
 
 All runs sits at the bottom of the page, collapsed, with a count such as "All runs · 7 runs on 3 texts". It works even when nothing is pasted.
 
@@ -108,7 +108,7 @@ Once two or more models have roasted the same text and type, an invitation appea
 - Each opinion is a normal run in `runs.jsonl`, in the same review session as the first (same text). Each run now also keeps its text, so it can be reloaded.
 - `consolidations.jsonl` keeps each consolidation with the runs it was built from. `checklist.json` keeps ticked fixes. Both stay on the user's computer and are not committed.
 - Re-running a model shows the newest result; both runs stay in the log.
-- The "Your runs on this text" table gains a **Model** column. (Now removed: the **Your runs** side panel shows each run's model.)
+- The "Your runs on this text" table gains a **Model** column. (Now removed: the **All Roasts** side panel shows each run's model.)
 - The Report tab downloads one file per model; a combined report is V1.2.
 
 ## Acceptance criteria
@@ -120,7 +120,7 @@ Once two or more models have roasted the same text and type, an invitation appea
 - [x] One model failing never hides the others.
 - [x] Without their keys, GPT and Gemini are marked and the button is disabled with a hint.
 - [ ] GPT and Gemini replies pass the same validation and rules as Claude's (needs live testing).
-- [x] All runs (now the **Your runs** side panel) lists every run; ticking locks to one spec and type; the comparison adapts to same text, versions or a mix.
+- [x] All runs (now the **All Roasts** side panel) lists every run; ticking locks to one spec and type; the comparison adapts to same text, versions or a mix.
 - [x] Get another opinion (now **Load this text**) restores the text, type, context and latest opinion per model.
 - [x] Consolidation uses every finding and strength exactly once, checks every citation, and decides sections by code.
 - [x] A newer version reports which earlier fixes landed and which are still open.
@@ -135,3 +135,14 @@ Once two or more models have roasted the same text and type, an invitation appea
 ## Prototype
 
 [`prototypes/01-second-and-third-opinion/`](prototypes/01-second-and-third-opinion/): the clickable flow and user journey for more opinions, run history, Get another opinion, and Consolidate findings. See its [README](prototypes/README.md) for which board shows what.
+
+## Later changes
+
+Changes made after V1.1 was built, from trying it with real runs. The README describes the current behaviour.
+
+- **One results area, driven by a side panel.** All runs became a side panel of checkboxes, first called Your runs and now **All Roasts**. Whatever is ticked shows in the one results area. The Current / All Roasts switch was tried and removed: the panel lists every roast.
+- **Reviewing shows only results.** Ticking a run hides the input ("What are you reviewing?", the paste box and the roast controls) and shows only its results. For a past text, **Load this text** puts it back in the box. For the text you were working on, **Back to this roast** returns to it.
+- **+ New Roast** at the top of the panel gives an empty box for something new. A roasted or loaded text goes (it stays in All Roasts); a draft that was never roasted stays. **Start fresh**, under the roast button, empties the box.
+- **Folding cards.** Each spec in All Roasts is a bordered card. The arrow by its name folds its runs away or shows them; a folded card keeps its ticks and shows how many.
+- **Buttons.** New Roast is grey with bold black text and a thin border. Red buttons always have white text, and Roast it is a paler red until there is enough text.
+- **Fix.** A model pick holding the dropdown's label ("✓ Claude") instead of the model ID no longer crashes the app.

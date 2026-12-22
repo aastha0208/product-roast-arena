@@ -44,7 +44,7 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | `docs/v1/prototypes/03-v1-with-experiment/` | V1 direction: one simple user view, plus an experiment panel comparing Panel and Single prompt modes |
 | `docs/v1/prototypes/04-visual-refresh/` | The shipped look: critic colours and roast lines, verdict banner, scorecard, tabs, live progress |
 | `docs/v1/experiments/` | Real reports from the Panel vs Single prompt experiment |
-| `docs/v1.1/spec.md` | V1.1 spec: more opinions, run history, reloading a past text and Consolidate findings |
+| `docs/v1.1/spec.md` | V1.1 spec: more opinions, run history, reloading a past text and Consolidate findings, plus the later layout changes |
 | `docs/v1.1/prototypes/` | V1.1 prototypes: more opinions, run history, reloading a past run, and the consolidated view ([which board shows what](docs/v1.1/prototypes/README.md)) |
 | `docs/media/` | Demo GIF and video |
 | `app.py`, `arena/` | The Streamlit app and the review engine: critics, The Referee, rules, run log, report |
@@ -60,6 +60,7 @@ The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). T
 3. **V1.** Settled on no settings for users: one default model (Claude Sonnet 5.5), one button. Second opinions move to V1.1, and side-by-side comparison comes later. The data is structured from day one (finding IDs, fixed categories per persona, review sessions) so comparison can be added without rework.
 4. **Visual refresh.** Gave each critic a face (colour, icon, a one-line roast), made the verdict a colour-coded banner with a scorecard, split results into tabs, and added live progress.
 5. **V1.1.** Added GPT and Gemini on their own keys, then run history, reloading a past text, and Consolidate findings: findings from all models matched into one short page, with sections counted by code rather than by the AI, and a checklist that tracks which fixes landed in the next version.
+6. **Roasting vs reviewing.** Past runs moved to **All Roasts**, a side panel of folding cards. Reviewing a run shows only its results; **+ New Roast** brings the input back. Bolder ideas (a Summary tab, merging opinions automatically, Ask all models) were prototyped and are still open. See the [V1.1 spec's Later changes](docs/v1.1/spec.md#later-changes).
 
 ## How to use it on your own computer
 
@@ -200,7 +201,7 @@ The run log (`runs.jsonl`) keeps the text of each run so it can be reloaded. It 
 | `python` is not recognized | Reinstall Python and tick **"Add python.exe to PATH"** (Windows), or use `python3` (Mac). |
 | "Add your API key to the .env file" | Check that the file is named exactly `.env` (not `.env.txt`), is in the project folder, and contains your key. Then stop the app and start it again. |
 | "Invalid API key" or "401" | The key was copied wrong or deleted. Create a new one and paste it into `.env`. |
-| The **Roast it** button is grey | Paste a few more sentences. It needs at least 20 words. |
+| The **Roast it** button is pale and does nothing | Paste a few more sentences. It needs at least 20 words. |
 | "Credit balance is too low" | Add credit or a payment method in the Claude Console. |
 | A model shows "(needs OpenAI key)" or "(needs Gemini key)" | Add that key to `.env` (see "Optional: compare with GPT and Gemini"), then restart the app. |
 | GPT or Gemini shows "Did not answer" | Check that key's credit or limits. On Gemini's free tier, a deep roast (5 calls) can hit the per-minute limit: wait a minute or use a quick roast. Other models' opinions are not affected. |
