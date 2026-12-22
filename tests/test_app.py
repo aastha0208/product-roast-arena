@@ -249,6 +249,32 @@ def test_new_roast_is_greyed_out_until_a_roast_is_finished(monkeypatch, tmp_path
     assert at.button(key="new_roast").disabled
 
 
+def test_try_a_sample_fills_an_empty_box(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    at.selectbox(key="artifact_type").select("Idea").run()
+    at.button(key="try_sample").click().run()
+    assert not at.exception
+    assert at.text_area[0].value == ARTIFACT and at.selectbox(key="artifact_type").value == "Specification"
+    assert not at.button[0].disabled and not (tmp_path / "runs.jsonl").exists()  # ready to roast; nothing ran
+    assert not any(b.key == "try_sample" for b in at.button)  # never over text you already have
+    at.button(key="start_fresh").click().run()
+    assert at.button(key="try_sample")
+
+
+def test_the_greyed_out_note_needs_another_spec(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    log = tmp_path / "runs.jsonl"
+    for name, text, expected in (("Audit export", ARTIFACT, False), ("Another spec", ARTIFACT + " Other.", True)):
+        append_run(sample_run(), name, text, "m", path=log)
+        at = AppTest.from_file(str(ROOT / "app.py")).run()
+        at.checkbox(key="pick_r-0001").check().run()
+        assert not at.exception
+        assert any("Others are greyed out" in c.value for c in at.sidebar.caption) is expected
+
+
 def test_a_model_label_left_in_the_pick_does_not_break_either_view(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_API_KEY", "test")
     monkeypatch.chdir(tmp_path)

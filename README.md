@@ -169,7 +169,7 @@ Then run step 4 again, in case the app needs something new, and start it.
    - **Specification:** detailed enough to build.
    - Also: **Pricing change** or **AI workflow**.
    - Choose **Other…** to name and save your own type.
-2. **Paste your text** into the big box. It needs at least a few sentences. To try it out, paste the sample spec from `examples/audit_log_export.md`.
+2. **Paste your text** into the big box. It needs at least a few sentences. To try it out, click **Try a sample** under the empty box; it fills in the sample spec from `examples/audit_log_export.md`.
 3. **Optional context** (you can skip this): say why you think it's needed and how it fits your current priorities. The critics and The Referee both take it into account.
 4. **Choose a mode.**
    - Leave **Deep mode** off for a quick roast, about 10 seconds.
