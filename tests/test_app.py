@@ -143,10 +143,10 @@ def test_ticking_a_run_shows_it_and_greys_other_specs(monkeypatch, tmp_path):
     page = " ".join(m.value for m in at.markdown)
     assert "1 run · V1 of Audit export" in page and "The Gatekeeper" in page
     assert next(b for b in at.button if b.key == "load_text").label == "Load this text"
-    clears = [b for b in at.sidebar.button if str(b.key).startswith("clear_") and b.key != "clear_all"]
+    clears = [b for b in at.sidebar.button if str(b.key).startswith("clear_")]
     assert len(clears) == 1  # only the card with ticks offers Clear
     clears[0].click().run()
-    assert not [b for b in at.sidebar.button if str(b.key).startswith("clear_") and b.key != "clear_all"]
+    assert not [b for b in at.sidebar.button if str(b.key).startswith("clear_")]
     assert not at.checkbox(key="pick_r-0001").value and not at.checkbox(key="pick_r-0002").disabled
 
 
@@ -275,13 +275,7 @@ def test_expand_and_collapse_all_and_clear_on_a_folded_card(monkeypatch, tmp_pat
     assert not at.button(key="expand_all").disabled and not at.button(key="collapse_all").disabled
     at.button(key="collapse_all").click().run()
 
-    next(b for b in at.sidebar.button if str(b.key).startswith("clear_") and b.key != "clear_all").click().run()  # clears while folded
+    next(b for b in at.sidebar.button if str(b.key).startswith("clear_")).click().run()  # clears while folded
     at.button(key="expand_all").click().run()
     assert len(at.sidebar.checkbox) == 3
     assert not any(c.value or c.disabled for c in at.sidebar.checkbox)  # both versions cleared, nothing greyed out
-
-    assert at.button(key="clear_all").disabled  # nothing ticked
-    at.checkbox(key="pick_r-0003").check().run()
-    at.button(key="clear_all").click().run()
-    assert not at.exception
-    assert not any(c.value or c.disabled for c in at.sidebar.checkbox)
