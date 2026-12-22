@@ -116,8 +116,9 @@ def test_all_runs_lists_every_text_and_skips_broken_lines(monkeypatch, tmp_path)
     at = AppTest.from_file(str(ROOT / "app.py")).run()  # nothing pasted: the side panel lists every run
     assert not at.exception
     side = " ".join(m.value for m in at.sidebar.markdown)
+    specs = [b.label for b in at.sidebar.button if str(b.key).startswith("fold_")]  # each card's heading folds it
     assert "2 runs · 2 texts" in side
-    assert side.index("Other spec") < side.index("Audit export")  # the newest spec first
+    assert len(specs) == 2 and "Other spec" in specs[0] and "Audit export" in specs[1]  # the newest spec first
     boxes = at.sidebar.checkbox
     assert [b.key for b in boxes] == ["pick_r-0002", "pick_r-0001"]
     assert "Deep" in boxes[0].label and "4 findings" not in boxes[0].label
@@ -133,7 +134,7 @@ def test_ticking_a_run_shows_it_and_greys_other_specs(monkeypatch, tmp_path):
     append_run(sample_run("Proceed"), "Other spec", ARTIFACT + " Edited.", "m", path=log)
 
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
-    assert at.session_state["runs_scope"] == "All Roasts"  # the panel opens on All Roasts
+    assert "runs_scope" not in at.session_state  # no Current / All Roasts switch: every roast is listed
     at.checkbox(key="pick_r-0001").check().run()
     assert not at.exception
     assert at.checkbox(key="pick_r-0002").disabled  # another spec can't be ticked alongside
@@ -179,3 +180,70 @@ def test_get_another_opinion_reloads_a_past_text_with_its_opinions(monkeypatch, 
     assert "Only one opinion so far" in " ".join(m.value for m in at.markdown)
     assert at.checkbox(key="pick_r-0001").value  # the loaded opinion stays ticked
     assert not any(b.key == "load_text" for b in at.button)  # it is the text in the box now
+
+
+def test_reviewing_a_run_hides_the_input_and_new_roast_gives_an_empty_box(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("arena.llm.client_from_env", lambda: ScriptedClient(referee_replies=[referee_reply("Rework")]))
+    at = AppTest.from_file(str(ROOT / "app.py"))
+    at.run()
+    at.text_area[0].input(ARTIFACT).run()
+    at.toggle(key="deep").set_value(True).run()
+    at.button[0].click().run()  # roast: stays in the new-roast view, with the results below
+    assert len(at.text_area) == 1 and at.checkbox(key="pick_r-0001").value
+
+    at.checkbox(key="pick_r-0001").uncheck().run()  # touching Your runs opens the review view
+    at.checkbox(key="pick_r-0001").check().run()
+    assert not at.exception
+    assert len(at.text_area) == 0  # no input while reviewing
+    page = " ".join(m.value for m in at.main.markdown)
+    assert "pra-results-head" in page and "The Gatekeeper" in page
+    assert any(b.key == "back_to_roast" for b in at.button)
+
+    at.button(key="back_to_roast").click().run()  # back to the input, with the text and its opinion
+    assert not at.exception
+    assert at.text_area[0].value == ARTIFACT
+    assert at.checkbox(key="pick_r-0001").value
+
+    at.button(key="start_fresh").click().run()  # an empty box for something new; the run stays in All Roasts
+    assert at.text_area[0].value == ""
+    assert not at.checkbox(key="pick_r-0001").value
+
+    at.checkbox(key="pick_r-0001").check().run()  # review again, then New Roast: an empty box
+    at.button(key="new_roast").click().run()
+    assert not at.exception
+    assert at.text_area[0].value == "" and not at.checkbox(key="pick_r-0001").value
+
+    at.text_area[0].input("A draft I have not roasted yet.").run()  # an unroasted draft survives New Roast
+    at.checkbox(key="pick_r-0001").check().run()
+    at.button(key="new_roast").click().run()
+    assert at.text_area[0].value == "A draft I have not roasted yet."
+
+
+def test_a_model_label_left_in_the_pick_does_not_break_either_view(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    for view in ("review", "new"):
+        at = AppTest.from_file(str(ROOT / "app.py"))
+        at.session_state["picked"] = "✓ Claude"  # the dropdown's label, not the model id
+        at.session_state["view"] = view
+        at.run()
+        assert not at.exception, view
+        assert at.session_state["picked"] == "claude"  # mapped back to the model
+
+
+def test_folding_a_spec_card_hides_its_runs_and_keeps_its_ticks(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    append_run(sample_run(), "Audit export", ARTIFACT, "m", path=tmp_path / "runs.jsonl")
+    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    at.checkbox(key="pick_r-0001").check().run()
+    fold = next(b for b in at.sidebar.button if str(b.key).startswith("fold_"))
+    fold.click().run()  # fold: the run's checkbox goes, its tick stays
+    assert not at.exception
+    assert not [c for c in at.sidebar.checkbox if c.key == "pick_r-0001"]
+    assert at.session_state["pick_r-0001"]
+    assert "1 ticked" in next(b for b in at.sidebar.button if str(b.key).startswith("fold_")).label
+    next(b for b in at.sidebar.button if str(b.key).startswith("fold_")).click().run()  # open again
+    assert at.checkbox(key="pick_r-0001").value

@@ -148,21 +148,25 @@ header[data-testid="stHeader"] { background: transparent; }
 [class*="st-key-tile_"][class*="_gatekeeper"] button { border-top-color: #b42318 !important; }
 .pra-focus { box-shadow: 0 0 0 3px #fde68a, 0 8px 20px rgba(16,24,40,.10); }
 
-/* Your runs: the side panel */
+/* All Roasts: the side panel */
 [data-testid="stSidebar"][data-collapsed="false"] { min-width: 380px; }
+.pra-side-sep { border-top: 1px solid #e4e7ec; margin: 2px 0 4px; }
 .pra-side-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .pra-side-head b { font-size: 18px; color: #1d2433; }
 .pra-side-head span { font-size: 12px; color: #5b6475; }
 .pra-side-spec { font-size: 13px; color: #5b6475; }
+/* the spec heading in each All Roasts card doubles as its fold button */
+[class*="st-key-fold_"] button { padding: 0; min-height: 0; justify-content: flex-start; text-align: left;
+  color: #5b6475; gap: 4px; }
+[class*="st-key-fold_"] button p { font-size: 13px; }
+[class*="st-key-fold_"] button strong { color: #1d2433; }
+[class*="st-key-fold_"] button:hover { color: #1d2433; }
 .pra-side-spec b { color: #1d2433; }
 .pra-side-grey, .pra-side-grey b { color: #98a2b3; }
 .pra-side-ver { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b6475;
   display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .pra-side-ver span { font-weight: 500; text-transform: none; letter-spacing: 0; color: #667085; }
 .pra-side-detail { font-size: 12px; color: #667085; margin: -14px 0 0 28px; }
-.pra-side-other { font-size: 12.5px; color: #667085; border: 1px dashed #d0d5dd; border-radius: 10px; padding: 10px 14px;
-  display: flex; flex-direction: column; gap: 4px; }
-.pra-side-other b { color: #475467; }
 /* Results: what is ticked */
 .pra-results-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .pra-results-head b { font-size: 18px; color: #1d2433; }

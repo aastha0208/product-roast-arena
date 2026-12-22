@@ -3,6 +3,7 @@
     python -m streamlit run app.py
 """
 
+import hashlib
 import re
 import time
 import typing
@@ -79,85 +80,129 @@ def save_new_type() -> None:
 if "artifact_type" not in st.session_state:
     st.session_state["artifact_type"] = "Specification"
 
-with st.container(key="input"):
-    # Blocks that appear and disappear each get a fixed slot (a keyed container), so that while a roast runs
-    # Streamlit never shows faded copies of the previous screen in shifted positions.
-    with st.container(key="slot_loaded"):
-        if ss_note := st.session_state.pop("loaded_note", None):
-            st.success(ss_note, icon="✅")
-            st.iframe("<script>const m = window.parent.document.querySelector('[data-testid=\"stMain\"]')"
-                      " || window.parent.document.documentElement; m.scrollTo({top: 0, behavior: 'smooth'});</script>",
-                      height=1)
-    with st.container(key="artifact_type_box"):
-        choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type", help=TYPE_HELP)
-    artifact_type = choice
-    with st.container(key="slot_own_type"):
-        if choice == OTHER:
-            c_new, c_save = st.columns([3, 1], vertical_alignment="bottom")
-            artifact_type = c_new.text_input("Your own type", key="new_type", placeholder="e.g. Vendor evaluation").strip()
-            c_save.button("Save", on_click=save_new_type, disabled=not artifact_type, help="Add it to the list for next time")
+# Two views: "new" shows the input to roast something; "review" shows only the results of the runs ticked in
+# All Roasts. Ticking a run opens the review view; + New Roast or Load this text opens the new one.
+DRAFT_KEYS = ("artifact_text", "artifact_type", "new_type", "evidence", "fit", "deep")
+for k in DRAFT_KEYS:  # a widget's value is dropped when it isn't drawn; keep the draft while reviewing
+    if k in st.session_state:
+        st.session_state[k] = st.session_state[k]
+st.session_state.setdefault("view", "new")
+VIEW = st.session_state["view"]
 
-    artifact_text = st.text_area("Paste it here", height=200, key="artifact_text",
-                                 placeholder="Paste your idea, spec, pricing change or AI workflow.")
 
-    with st.expander("Optional context"):
-        c1, c2 = st.columns(2)
-        evidence = c1.selectbox("Why do you think this is needed?", [NOT_SET, *typing.get_args(Evidence)], key="evidence")
-        fit = c2.selectbox("Fit with your current priority", [NOT_SET, *typing.get_args(PriorityFit)], key="fit")
+def start_fresh() -> None:
+    """Empty the box and forget its opinions, for a roast of something new."""
+    for k in ("artifact_text", "new_type"):
+        st.session_state[k] = ""
+    st.session_state["evidence"] = st.session_state["fit"] = NOT_SET
+    st.session_state["opinions"], st.session_state["opinion_key"] = {}, None
+    st.session_state["pending_ticks"] = []
 
-    # Opinions belong to one text and type. Editing either makes them stale.
-    ss = st.session_state
-    ss.setdefault("opinions", {})  # model id -> {"run", "name", "model", "seconds", "run_id"}
+
+def model_id_of(value) -> str:
+    """The model id for a pick. The dropdown can hand back its label ("✓ Claude", "GPT (needs …)") instead of
+    the id, for example after the view changed and the dropdown was drawn again; map that back to the model."""
+    if value in BY_ID:
+        return value
+    name = str(value or "").removeprefix("✓ ").split(" (needs ")[0].strip()
+    return next((m.id for m in MODELS if m.name == name), MODELS[0].id)
+
+
+ss = st.session_state
+ss["picked"] = model_id_of(ss.get("picked"))
+if VIEW == "review":  # the input is hidden: read the draft from where the widgets keep it
+    artifact_type = ss.get("new_type", "").strip() if ss.get("artifact_type") == OTHER else ss.get("artifact_type", "")
+    artifact_text = ss.get("artifact_text", "")
+    evidence, fit = ss.get("evidence", NOT_SET), ss.get("fit", NOT_SET)
+    ss.setdefault("opinions", {})
     ss.setdefault("picked", MODELS[0].id)
-    opinions: dict = ss["opinions"]
+    opinions = ss["opinions"]
     edited = bool(opinions) and ss.get("opinion_key") != (artifact_text, artifact_type)
-    answered = set(opinions)
-    order = op.model_order([m.id for m in MODELS], answered, edited)
+    picked, choice, run_clicked, deep, mode = ss["picked"], BY_ID[ss["picked"]], False, False, "single"
 
-    too_short = len(artifact_text.split()) < 20
-    with st.container(key="slot_controls"):
-        c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.2, 0.5, 1.7, 0.6], vertical_alignment="center")
-        pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
+if VIEW == "new":
+    with st.container(key="input"):
+        # Blocks that appear and disappear each get a fixed slot (a keyed container), so that while a roast runs
+        # Streamlit never shows faded copies of the previous screen in shifted positions.
+        with st.container(key="slot_loaded"):
+            if ss_note := st.session_state.pop("loaded_note", None):
+                st.success(ss_note, icon="✅")
+                st.iframe("<script>const m = window.parent.document.querySelector('[data-testid=\"stMain\"]')"
+                          " || window.parent.document.documentElement; m.scrollTo({top: 0, behavior: 'smooth'});</script>",
+                          height=1)
+        with st.container(key="artifact_type_box"):
+            choice = st.selectbox("What are you reviewing?", [*ARTIFACT_TYPES, *load_custom_types(), OTHER], key="artifact_type", help=TYPE_HELP)
+        artifact_type = choice
+        with st.container(key="slot_own_type"):
+            if choice == OTHER:
+                c_new, c_save = st.columns([3, 1], vertical_alignment="bottom")
+                artifact_type = c_new.text_input("Your own type", key="new_type", placeholder="e.g. Vendor evaluation").strip()
+                c_save.button("Save", on_click=save_new_type, disabled=not artifact_type, help="Add it to the list for next time")
 
-        def keep_pick() -> None:
-            ss["picked"] = ss[pick_key]
+        artifact_text = st.text_area("Paste it here", height=200, key="artifact_text",
+                                     placeholder="Paste your idea, spec, pricing change or AI workflow.")
 
-        c_label.markdown("**Model**")
-        picked = c_model.selectbox(
-            "Model", order, index=order.index(ss["picked"]) if ss["picked"] in order else 0, key=pick_key,
-            format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available(), BY_ID[i].needs),
-            on_change=keep_pick, label_visibility="collapsed",
-        )
-        ss["picked"] = picked
-        choice = BY_ID[picked]
-        picked_answered = picked in answered and not edited
-        label = op.button_label(bool(opinions), edited, picked_answered, choice.name)
-        run_clicked = c_run.button(label, type="primary", disabled=too_short or not artifact_type or not choice.available())
-        deep = c_deep.toggle("Deep mode", key="deep", help=DEEP_HELP)
-        mode = "panel" if deep else "single"
+        with st.expander("Optional context"):
+            c1, c2 = st.columns(2)
+            evidence = c1.selectbox("Why do you think this is needed?", [NOT_SET, *typing.get_args(Evidence)], key="evidence")
+            fit = c2.selectbox("Fit with your current priority", [NOT_SET, *typing.get_args(PriorityFit)], key="fit")
 
-    with st.container(key="slot_notes"):
-        if too_short and artifact_text:
-            st.caption("Paste at least a few sentences so the critics have something to review.")
-        else:
-            st.caption(op.cost_line(choice.name, deep, None if choice.provider == "anthropic" else choice.via, picked_answered))
-        if not choice.available():
-            if choice.provider == "anthropic":
-                st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
+        # Opinions belong to one text and type. Editing either makes them stale.
+        ss = st.session_state
+        ss.setdefault("opinions", {})  # model id -> {"run", "name", "model", "seconds", "run_id"}
+        ss.setdefault("picked", MODELS[0].id)
+        opinions: dict = ss["opinions"]
+        edited = bool(opinions) and ss.get("opinion_key") != (artifact_text, artifact_type)
+        answered = set(opinions)
+        order = op.model_order([m.id for m in MODELS], answered, edited)
+
+        too_short = len(artifact_text.split()) < 20
+        with st.container(key="slot_controls"):
+            c_run, c_deep, c_label, c_model, _ = st.columns([1.5, 1.2, 0.5, 1.7, 0.6], vertical_alignment="center")
+            pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
+
+            def keep_pick() -> None:
+                ss["picked"] = model_id_of(ss[pick_key])
+
+            c_label.markdown("**Model**")
+            picked = c_model.selectbox(
+                "Model", order, index=order.index(ss["picked"]) if ss["picked"] in order else 0, key=pick_key,
+                format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available(), BY_ID[i].needs),
+                on_change=keep_pick, label_visibility="collapsed",
+            )
+            picked = ss["picked"] = model_id_of(picked)
+            choice = BY_ID[picked]
+            picked_answered = picked in answered and not edited
+            label = op.button_label(bool(opinions), edited, picked_answered, choice.name)
+            run_clicked = c_run.button(label, type="primary", disabled=too_short or not artifact_type or not choice.available())
+            deep = c_deep.toggle("Deep mode", key="deep", help=DEEP_HELP)
+            mode = "panel" if deep else "single"
+
+        with st.container(key="slot_notes"):
+            if too_short and artifact_text:
+                st.caption("Paste at least a few sentences so the critics have something to review.")
             else:
-                st.info(f"To ask {choice.name}, add {choice.key_name} to your .env file (see the README), then restart the app.")
-        unasked = [m for m in MODELS if m.id not in answered]
-        if op.show_hint(bool(opinions), edited, picked_answered, bool(unasked)):
-            if any(m.available() for m in unasked):
-                hint = "Pick another model in the list to compare."
-            else:  # nobody else can answer until a key is added
-                keys = " or ".join(dict.fromkeys(m.needs for m in unasked))
-                names = " and ".join(m.name for m in unasked)
-                hint = f"Add your {keys} to compare with {names} (see the README)."
-            html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
-        if edited and not run_clicked:
-            html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
-                 "They're still in Your runs, on the left.</div>")
+                st.caption(op.cost_line(choice.name, deep, None if choice.provider == "anthropic" else choice.via, picked_answered))
+            if not choice.available():
+                if choice.provider == "anthropic":
+                    st.warning("Add your API key to the .env file (see .env.example), then restart the app.")
+                else:
+                    st.info(f"To ask {choice.name}, add {choice.key_name} to your .env file (see the README), then restart the app.")
+            unasked = [m for m in MODELS if m.id not in answered]
+            if op.show_hint(bool(opinions), edited, picked_answered, bool(unasked)):
+                if any(m.available() for m in unasked):
+                    hint = "Pick another model in the list to compare."
+                else:  # nobody else can answer until a key is added
+                    keys = " or ".join(dict.fromkeys(m.needs for m in unasked))
+                    names = " and ".join(m.name for m in unasked)
+                    hint = f"Add your {keys} to compare with {names} (see the README)."
+                html(f'<div class="pra-hint"><b>Want another opinion?</b> {escape(hint)}</div>')
+            if edited and not run_clicked:
+                html('<div class="pra-note">You changed the text. The opinions below were for the previous text. '
+                     "They're still in All Roasts, on the left.</div>")
+        if artifact_text or opinions:
+            st.button("Start fresh", key="start_fresh", on_click=start_fresh, type="tertiary", icon=":material/restart_alt:",
+                      help="Empty the box to roast something new. Your earlier runs stay in All Roasts.")
 
 progress_box = st.empty()  # the live progress card, filled when a roast runs (end of script)
 
@@ -536,6 +581,7 @@ def reload_text(r: dict) -> None:
     ss["active"] = next(reversed(restored), None) if restored else None
     ss["version"] = ss.get("version", 0) + 1
     ss["pending_ticks"] = [x["run_id"] for x in restored.values()]  # the results show this text's opinions
+    ss["view"] = "new"
     version = hist.version_numbers(history_now).get(session)
     n = len(restored)
     ss["loaded_note"] = (f"Loaded V{version} of {r.get('artifact_name', 'your text')} ({kind}), with {n} earlier "
@@ -573,6 +619,8 @@ history = all_runs()
 newest_first = list(reversed(history))
 versions = hist.version_numbers(history)
 
+for k in [k for k in ss if str(k).startswith(TICK)]:  # a folded card draws no checkboxes; keep its ticks
+    ss[k] = ss[k]
 if (pending := ss.pop("pending_ticks", None)) is not None:  # after a roast or a load: tick that text's opinions
     for k in [k for k in ss if str(k).startswith(TICK)]:
         ss[k] = False
@@ -589,38 +637,65 @@ for r in ticked:
 ticked = [r for r in ticked if hist.spec_of(r) == lock]
 
 box_sid = session_id(artifact_text) if artifact_text.strip() else None
-box_spec = (derive_name(artifact_text, fallback=artifact_type), artifact_type) if artifact_text.strip() else None
 specs = list(dict.fromkeys(hist.spec_of(r) for r in newest_first))  # the newest roasted spec first
-current_spec = lock or (box_spec if box_spec in specs else None)
+
+def new_roast() -> None:
+    """+ New Roast: an empty box for something new. A roasted text goes (it stays in All Roasts); a draft
+    that was never roasted stays in the box, so nothing typed is lost."""
+    ss["view"] = "new"
+    if ss.get("opinions") and not edited:
+        start_fresh()
+    else:
+        ss["pending_ticks"] = []
+
+
+def toggle_fold(fold: str) -> None:
+    """Fold a spec's card in All Roasts, or open it again."""
+    ss.setdefault("folded", set()).symmetric_difference_update({fold})
+
+
+def back_to_roast() -> None:
+    """Back to this roast: the input again, with the text and its own opinions as they were."""
+    ss["view"] = "new"
+    ss["pending_ticks"] = [o["run_id"] for o in ss.get("opinions", {}).values()] if not edited else []
+
+
+def to_review() -> None:
+    ss["view"] = "review"
+
 
 with st.sidebar:
+    st.button("New Roast", key="new_roast", icon=":material/add:", on_click=new_roast, width="stretch", type="primary")
+    html('<div class="pra-side-sep"></div>')
     texts = len({r.get("session_id") for r in history})
     count = f"{len(history)} {'run' if len(history) == 1 else 'runs'} · {texts} {'text' if texts == 1 else 'texts'}"
-    html(f'<div class="pra-side-head"><b>Your runs</b><span>{count if history else ""}</span></div>')
+    html(f'<div class="pra-side-head"><b>All Roasts</b><span>{count if history else ""}</span></div>')
     if not history:
         st.caption("Every roast you do is listed here. Tick runs to see them at the top.")
     else:
-        scope = st.segmented_control("Show", ["Current", "All Roasts"], default="All Roasts", key="runs_scope",
-                                     label_visibility="collapsed", width="stretch")
-        one_spec = scope != "All Roasts" and current_spec is not None
-        for spec in [current_spec] if one_spec else specs:
+        for spec in specs:
             spec_runs = [r for r in newest_first if hist.spec_of(r) == spec]
             other = lock is not None and spec != lock
+            # Each spec's card folds away with the arrow in its heading; cards start open.
+            fold = "fold_" + hashlib.sha1("\x1f".join(spec).encode()).hexdigest()[:10]
+            folded = fold in ss.setdefault("folded", set())
+            n_ticked = sum(1 for r in ticked if hist.spec_of(r) == spec)
+            name, kind = md_safe(spec[0] or "Untitled"), md_safe(spec[1])
+            label = (f":gray[{name} · {kind}]" if other else f"**{name}** · {kind}") + (f" · :red[{n_ticked} ticked]" if folded and n_ticked else "")
             with st.container(border=True):
-                html(f'<div class="pra-side-spec{" pra-side-grey" if other else ""}"><b>{escape(spec[0] or "Untitled")}</b>'
-                     f' · {escape(spec[1])}</div>')
+                st.button(label, key=fold, on_click=toggle_fold, args=(fold,), type="tertiary",
+                          icon=":material/chevron_right:" if folded else ":material/expand_more:",
+                          help="Show this spec's runs" if folded else "Fold this spec's runs away")
+                if folded:
+                    continue
                 for sid in dict.fromkeys(r.get("session_id") for r in spec_runs):
                     runs_of_text = [r for r in spec_runs if r.get("session_id") == sid]
                     where_text = "the text in the box" if sid == box_sid else hist.day(runs_of_text[0].get("timestamp", ""))
                     html(f'<div class="pra-side-ver">V{versions.get(sid, "?")} · {escape(where_text)}'
                          f'<span>Text ID {escape(sid or "")}</span></div>')
                     for r in runs_of_text:
-                        st.checkbox(tick_label(r), key=TICK + r["run_id"], disabled=other)
+                        st.checkbox(tick_label(r), key=TICK + r["run_id"], disabled=other, on_change=to_review)
                         html(f'<div class="pra-side-detail">{escape(tick_detail(r))}</div>')
-        if one_spec and len(specs) > 1:
-            rows = "".join(f"<div>{escape(s[0] or 'Untitled')} · {escape(s[1])} · "
-                           f"{sum(1 for r in history if hist.spec_of(r) == s)} runs</div>" for s in specs if s != current_spec)
-            html(f'<div class="pra-side-other"><b>Others (see All Roasts)</b>{rows}</div>')
         if lock:
             st.caption("Others are greyed out while you compare this one, because they can't be compared fairly.")
         st.caption(f"{len(ticked)} ticked · showing at the top" if ticked else "Tick runs to see them at the top.")
@@ -680,7 +755,11 @@ if opened or running or broken:
                         + (" · the text in the box" if on_box_text else ""))
             html(f'<div class="pra-results-head"><b>Results</b><span>{escape(what)}</span></div>')
             newest_sid = newest.get("session_id")
-            if newest_sid != box_sid and not stale and not running:  # runs on a past text: offer to load it
+            if VIEW == "review" and newest_sid == box_sid:  # the text in the box: just go back to it
+                with st.container(horizontal=True, vertical_alignment="center", key="load_line"):
+                    html(f'<div class="pra-load">These runs are on the text you were working on.</div>')
+                    st.button("Back to this roast", key="back_to_roast", on_click=back_to_roast, width="content")
+            elif newest_sid != box_sid and not stale and not running:  # runs on a past text: offer to load it
                 can_reload = bool(hist.saved_text(newest_sid, history))
                 with st.container(horizontal=True, vertical_alignment="center", key="load_line"):
                     html(f'<div class="pra-load">{"The newest version you ticked is" if many_texts else "These runs are on"} '
@@ -741,9 +820,10 @@ if opened or running or broken:
                                                             "model": (r.get("models") or {}).get("referee", ""),
                                                             "seconds": r.get("seconds", 0), "run_id": r["run_id"]},
                                      run_model(r))
-elif history:
+elif history and VIEW == "review":
     st.write("")
-    html('<div class="pra-empty">Tick runs in <b>Your runs</b> on the left to see their results here.</div>')
+    html('<div class="pra-empty">Tick runs in <b>All Roasts</b> on the left to see their results here, '
+         'or click <b>New Roast</b> to roast something new.</div>')
 
 
 # --- Run, with live progress (last, so everything above stays on screen meanwhile) ---
