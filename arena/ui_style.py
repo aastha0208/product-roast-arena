@@ -161,9 +161,6 @@ header[data-testid="stHeader"] { background: transparent; }
   display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .pra-side-ver span { font-weight: 500; text-transform: none; letter-spacing: 0; color: #667085; }
 .pra-side-detail { font-size: 12px; color: #667085; margin: -14px 0 0 28px; }
-.pra-side-other { font-size: 12.5px; color: #667085; border: 1px dashed #d0d5dd; border-radius: 10px; padding: 10px 14px;
-  display: flex; flex-direction: column; gap: 4px; }
-.pra-side-other b { color: #475467; }
 /* Results: what is ticked */
 .pra-results-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .pra-results-head b { font-size: 18px; color: #1d2433; }

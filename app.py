@@ -624,9 +624,7 @@ for r in ticked:
 ticked = [r for r in ticked if hist.spec_of(r) == lock]
 
 box_sid = session_id(artifact_text) if artifact_text.strip() else None
-box_spec = (derive_name(artifact_text, fallback=artifact_type), artifact_type) if artifact_text.strip() else None
 specs = list(dict.fromkeys(hist.spec_of(r) for r in newest_first))  # the newest roasted spec first
-current_spec = lock or (box_spec if box_spec in specs else None)
 
 def new_roast() -> None:
     """+ New roast: show the input again, with the draft and its own opinions as they were."""
@@ -648,10 +646,7 @@ with st.sidebar:
     if not history:
         st.caption("Every roast you do is listed here. Tick runs to see them at the top.")
     else:
-        scope = st.segmented_control("Show", ["Current", "All Roasts"], default="All Roasts", key="runs_scope",
-                                     label_visibility="collapsed", width="stretch")
-        one_spec = scope != "All Roasts" and current_spec is not None
-        for spec in [current_spec] if one_spec else specs:
+        for spec in specs:
             spec_runs = [r for r in newest_first if hist.spec_of(r) == spec]
             other = lock is not None and spec != lock
             with st.container(border=True):
@@ -665,10 +660,6 @@ with st.sidebar:
                     for r in runs_of_text:
                         st.checkbox(tick_label(r), key=TICK + r["run_id"], disabled=other, on_change=to_review)
                         html(f'<div class="pra-side-detail">{escape(tick_detail(r))}</div>')
-        if one_spec and len(specs) > 1:
-            rows = "".join(f"<div>{escape(s[0] or 'Untitled')} · {escape(s[1])} · "
-                           f"{sum(1 for r in history if hist.spec_of(r) == s)} runs</div>" for s in specs if s != current_spec)
-            html(f'<div class="pra-side-other"><b>Others (see All Roasts)</b>{rows}</div>')
         if lock:
             st.caption("Others are greyed out while you compare this one, because they can't be compared fairly.")
         st.caption(f"{len(ticked)} ticked · showing at the top" if ticked else "Tick runs to see them at the top.")

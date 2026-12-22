@@ -133,7 +133,7 @@ def test_ticking_a_run_shows_it_and_greys_other_specs(monkeypatch, tmp_path):
     append_run(sample_run("Proceed"), "Other spec", ARTIFACT + " Edited.", "m", path=log)
 
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
-    assert at.session_state["runs_scope"] == "All Roasts"  # the panel opens on All Roasts
+    assert "runs_scope" not in at.session_state  # no Current / All Roasts switch: every roast is listed
     at.checkbox(key="pick_r-0001").check().run()
     assert not at.exception
     assert at.checkbox(key="pick_r-0002").disabled  # another spec can't be ticked alongside
