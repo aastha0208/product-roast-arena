@@ -243,7 +243,7 @@ header[data-testid="stHeader"] { background: transparent; }
   box-shadow: 0 1px 3px rgba(16,24,40,.06); padding: 22px 26px; gap: 10px; }
 .pra-roast { font-size: 15px; font-style: italic; color: #b42318; margin-top: 6px; }
 .pra-bottom { font-size: 22px; font-weight: 800; color: #1d2433; line-height: 1.3; margin-top: 2px; }
-.pra-progress { margin-top: 8px; font-size: 14px; color: #05603a; background: #ecfdf3; border-radius: 8px; padding: 8px 12px; }
+.pra-landed { margin-top: 8px; font-size: 14px; color: #05603a; background: #ecfdf3; border-radius: 8px; padding: 8px 12px; }
 .pra-sec { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; }
 .pra-sec i { width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 800; font-style: normal; }

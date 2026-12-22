@@ -1,6 +1,7 @@
 """Step 4 tests: run log, report and the Streamlit screen. No API calls."""
 
 import json
+import re
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -9,6 +10,7 @@ from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import append_run, session_id
 from arena.schemas import VERDICT_MEANING
+from arena.ui_style import CSS
 from tests.test_referee import ARTIFACT, ScriptedClient, referee_reply
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -273,6 +275,11 @@ def test_the_greyed_out_note_needs_another_spec(monkeypatch, tmp_path):
         at.checkbox(key="pick_r-0001").check().run()
         assert not at.exception
         assert any("Others are greyed out" in c.value for c in at.sidebar.caption) is expected
+
+
+def test_the_progress_card_and_the_fixes_landed_note_have_their_own_styles():
+    for name in ("pra-progress", "pra-landed"):  # a second rule for a name would restyle the first box
+        assert len(re.findall(rf"^\.{name} \{{", CSS, re.M)) == 1, name
 
 
 def test_a_model_label_left_in_the_pick_does_not_break_either_view(monkeypatch, tmp_path):
