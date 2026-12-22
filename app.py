@@ -21,10 +21,10 @@ from arena.models import client_for, display_name, id_for, load_judge, load_mode
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import all_runs, append_run, local_time, session_id
-from arena.schemas import VERDICT_MEANING, Context, Evidence, PriorityFit, ReviewRun
+from arena.schemas import QUOTE_NOT_FOUND, VERDICT_MEANING, Context, Evidence, PriorityFit, ReviewRun
 from arena.stages import ARTIFACT_TYPES, TYPE_HELP, stage_question
 from arena.panel import PANEL
-from arena.personas import load_persona
+from arena.personas import load_persona, persona_title
 from arena.ui_style import (
     CSS,
     FLAME,
@@ -245,7 +245,7 @@ def scorecard_html(run: ReviewRun) -> str:
             inner = (f'<span class="pra-tile-name" style="color:{color}">{escape(r.persona_name)}</span>'
                      f'{severity_pill(r.severity)}<span class="pra-tile-count">{n} finding{"" if n == 1 else "s"}</span>')
         else:
-            inner = (f'<span class="pra-tile-name" style="color:{color}">{escape(c.persona_id)}</span>'
+            inner = (f'<span class="pra-tile-name" style="color:{color}">{escape(persona_title(c.persona_id))}</span>'
                      '<span class="pra-tile-count">Did not answer</span>')
         tiles.append(f'<div class="pra-tile" style="border-top-color:{color}">{inner}</div>')
     return f'<div class="pra-score">{"".join(tiles)}</div>'
@@ -269,7 +269,7 @@ def details_html(run: ReviewRun) -> str:
 def critic_html(c, focused: bool = False) -> str:
     color, tint = persona_style(c.persona_id)
     if c.status != "ok":
-        return (f'<div class="pra-card" style="border-top-color:{color}"><div class="pra-card-name">{escape(c.persona_id)}</div>'
+        return (f'<div class="pra-card" style="border-top-color:{color}"><div class="pra-card-name">{escape(persona_title(c.persona_id))}</div>'
                 f'<div class="pra-must">Did not answer: {escape(c.error or "unknown error")}</div></div>')
     r = c.review
     parts = [
@@ -283,6 +283,8 @@ def critic_html(c, focused: bool = False) -> str:
     parts.append(f'<div class="pra-headline">{escape(r.headline)}</div>')
     for f in r.findings:
         quote = f'<div class="pra-quote">Evidence: “{escape(f.quote)}”</div>' if f.quote and not f.quote_not_found else ""
+        if f.quote_not_found:
+            quote = f'<div class="pra-small">⚠ {escape(QUOTE_NOT_FOUND)}</div>'
         parts.append(
             f'<div class="pra-finding"><div class="pra-meta"><span class="pra-id">{escape(f.id)}</span>'
             f"{tag(f.category)}{tag(f.evidence_class)}</div>{escape(f.text)}{quote}</div>"

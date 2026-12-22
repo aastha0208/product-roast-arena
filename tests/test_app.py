@@ -279,3 +279,17 @@ def test_expand_and_collapse_all_and_clear_on_a_folded_card(monkeypatch, tmp_pat
     at.button(key="expand_all").click().run()
     assert len(at.sidebar.checkbox) == 3
     assert not any(c.value or c.disabled for c in at.sidebar.checkbox)  # both versions cleared, nothing greyed out
+
+
+def test_screen_marks_a_quote_that_was_not_found(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    run = sample_run()
+    finding = run.critics[0].review.findings[0]
+    finding.quote, finding.quote_not_found = "made-up words", True
+    append_run(run, "Audit export", ARTIFACT, "m", path=tmp_path / "runs.jsonl")
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    at.checkbox(key="pick_r-0001").check().run()
+    assert not at.exception
+    cards = " ".join(m.value for m in at.main.markdown if "pra-card" in m.value)
+    assert cards.count("Quote not found in your text") == 1 and "made-up words" not in cards

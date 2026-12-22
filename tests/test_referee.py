@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from arena.panel import PANEL
 from arena.personas import load_persona
 from arena.referee import PROMPT
@@ -136,8 +138,6 @@ def test_lane_rule_names_the_other_reviewers():
 
 
 def test_merging_findings_from_one_critic_is_rejected():
-    import pytest
-
     from arena.referee import parse_verdict
 
     known = {"SEC-1", "SEC-2", "ENG-1"}
@@ -158,3 +158,70 @@ def test_old_type_names_are_not_saved_as_custom(tmp_path):
     from arena.artifacts import save_custom_type
 
     assert save_custom_type("Product idea", tmp_path / "t.json") is None
+
+
+# --- context, missing critics and quotes ------------------------------------
+
+
+@pytest.mark.parametrize("severity, kind, context, forbidden", [
+    ("Critical", "Specification", Context(), "Proceed"),
+    ("Minor", "Idea", Context(evidence="Just a hunch"), "Proceed"),
+    ("Minor", "Specification", Context(priority_fit="Conflicts"), "Proceed"),
+    ("Minor", "Specification", Context(), "Rework"),
+])
+def test_each_gating_rule_overrides_the_forbidden_verdict(severity, kind, context, forbidden):
+    run = run_review(ScriptedClient(severity, [referee_reply(forbidden)]), "m", ARTIFACT, kind, context)
+    assert run.referee.verdict.verdict == forbidden
+    assert run.verdict_shown == "Proceed with conditions" and run.rule_override is True
+
+
+class RecordingClient(ScriptedClient):
+    """Keeps what each caller was sent; the engineer can be made to fail."""
+
+    def __init__(self, *args, engineer_down=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.engineer_down, self.critic_prompts, self.referee_prompt = engineer_down, [], ""
+
+    def complete(self, model, system, user):
+        if "You are The Referee" in system:
+            self.referee_prompt = user
+        else:
+            self.critic_prompts.append(user)
+            if self.engineer_down and "ENG" == next(load_persona(p).id_prefix for p in PANEL if load_persona(p).name in system):
+                raise ConnectionError("down")
+        return super().complete(model, system, user)
+
+
+def test_context_reaches_every_critic_and_the_referee():
+    client = RecordingClient(referee_replies=[referee_reply("Rework")])
+    run_review(client, "m", ARTIFACT, "Specification", Context(evidence="Others asked for it", priority_fit="Would delay"))
+    assert len(client.critic_prompts) == 4
+    for prompt in [*client.critic_prompts, client.referee_prompt]:
+        assert "Evidence for the need: Others asked for it" in prompt and "Fit with current priority: Would delay" in prompt
+
+    client = RecordingClient(referee_replies=[referee_reply("Rework")])
+    run_review(client, "m", ARTIFACT, "Specification")  # nothing set: nothing is said about it
+    assert not any("Evidence for the need" in p or "Fit with current" in p for p in [*client.critic_prompts, client.referee_prompt])
+
+
+def test_a_missing_critic_is_named_for_the_referee_and_the_reader():
+    from arena.report import to_markdown
+
+    client = RecordingClient("Minor", [referee_reply("Proceed", ids=("SEC-1", "BUS-1"))], engineer_down=True)
+    run = run_review(client, "m", ARTIFACT, "Specification")
+    assert run.verdict_shown == "Proceed with conditions" and run.rule_override
+    assert "The 3 AM Engineer (Engineering): did not answer" in client.referee_prompt
+    assert run.rule_notes == ["The 3 AM Engineer (Engineering) did not answer, so Proceed is not allowed."]
+    assert run.rule_notes[0] in to_markdown(run, "Audit export", "m")
+
+
+def test_a_quote_that_is_not_in_the_text_is_marked_in_the_report():
+    from arena.report import to_markdown
+    from arena.schemas import QUOTE_NOT_FOUND
+
+    run = run_review(ScriptedClient(referee_replies=[referee_reply("Rework")]), "m", ARTIFACT, "Specification")
+    assert QUOTE_NOT_FOUND not in to_markdown(run, "Audit export", "m")
+    finding = run.critics[0].review.findings[0]
+    finding.quote, finding.quote_not_found = "made-up words", True
+    report = to_markdown(run, "Audit export", "m")
+    assert report.count(QUOTE_NOT_FOUND) == 1 and "made-up words" not in report

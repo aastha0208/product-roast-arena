@@ -44,3 +44,12 @@ def load_persona(persona_id: str, directory: Path = PERSONA_DIR) -> Persona:
         category_meanings=dict(data.get("category_meanings", {})),
         prompt=data["prompt"].strip(),
     )
+
+
+def persona_title(persona_id: str) -> str:
+    """The critic's name and role, for a critic that did not answer, e.g. "The 3 AM Engineer (Engineering)"."""
+    try:
+        p = load_persona(persona_id)
+    except (OSError, ValueError):  # a critic that no longer exists, in an old run
+        return persona_id
+    return f"{p.name} ({p.role})"

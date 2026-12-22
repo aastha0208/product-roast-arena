@@ -170,7 +170,7 @@ Then run step 4 again, in case the app needs something new, and start it.
    - Also: **Pricing change** or **AI workflow**.
    - Choose **Other…** to name and save your own type.
 2. **Paste your text** into the big box. It needs at least a few sentences. To try it out, paste the sample spec from `examples/audit_log_export.md`.
-3. **Optional context** (you can skip this): say why you think it's needed and how it fits your current priorities. Both help the verdict.
+3. **Optional context** (you can skip this): say why you think it's needed and how it fits your current priorities. The critics and The Referee both take it into account.
 4. **Choose a mode.**
    - Leave **Deep mode** off for a quick roast, about 10 seconds.
    - Turn it on for a deeper review, about 20 seconds, where each critic works independently.
@@ -181,7 +181,7 @@ Then run step 4 again, in case the app needs something new, and start it.
      - *Proceed*: ready for the next step; tidy up what remains as you go.
      - *Proceed with conditions*: the direction is sound; close the top fixes as you move ahead.
      - *Rework*: not ready yet; revise the plan, then roast it again.
-   - **Critics:** each critic's reaction, findings and the question you must answer.
+   - **Critics:** each critic's reaction, findings and the question you must answer. If a critic quotes words that aren't in your text, the finding says so and counts only as a potential risk.
    - **Report:** click **Download report** to save everything as a file you can share.
 
 **Get another opinion.** Pick **GPT** or **Gemini** in the Model list. The button changes to **Get GPT's opinion**. Click it, and GPT's review opens in its own tab next to Claude's. The **Do the models agree?** panel shows each model's verdict and, if they disagree, where they split and which view to look at first. Models that have already answered are ticked (✓) in the list.

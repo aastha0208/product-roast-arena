@@ -1,5 +1,6 @@
 """Verdict rules in plain code. The Referee chooses; these rules decide what it may choose."""
 
+from .personas import persona_title
 from .schemas import VERDICT_ORDER, Context, CriticResult, Verdict
 from .stages import normalise_type
 
@@ -16,7 +17,9 @@ def allowed_verdicts(critics: list[CriticResult], artifact_type: str, context: C
         notes.append("A critic found a Critical issue, so Proceed is not allowed.")
     if len(ok) < len(critics):
         blocked.add("Proceed")
-        notes.append("At least one critic did not answer, so Proceed is not allowed.")
+        missing = [persona_title(c.persona_id) for c in critics if c.status != "ok"]
+        who = ", ".join(missing) if ok else "The critics"
+        notes.append(f"{who} did not answer, so Proceed is not allowed.")
     if normalise_type(artifact_type) == "Idea" and context.evidence == "Just a hunch":
         blocked.add("Proceed")
         notes.append("The idea rests on a hunch, so Proceed is not allowed until it is validated.")

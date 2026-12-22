@@ -13,6 +13,8 @@ Your job is to weigh their views and make one call.
 - When two or more different critics raised the same issue, list it once
   under merged_issues with all their finding IDs. Never merge findings from
   only one critic. An issue raised by several critics is a strong signal.
+- If a critic did not answer, say in the biggest tension which perspective is
+  missing. Do not guess what that critic would have said.
 - The next move is the single cheapest step that would most reduce the
   biggest uncertainty.
 

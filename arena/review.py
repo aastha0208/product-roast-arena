@@ -38,7 +38,7 @@ def run_review(
             report(c.persona_id, "done" if c.status == "ok" else "error")
         report("referee", "done" if referee.status == "ok" else "error")
     else:
-        critics = run_panel(client, model, artifact_text, artifact_type, persona_ids, on_progress=report)
+        critics = run_panel(client, model, artifact_text, artifact_type, persona_ids, on_progress=report, context=context)
         referee = None
 
     allowed, notes = allowed_verdicts(critics, artifact_type, context)

@@ -1,6 +1,7 @@
 """Turn a review into a Markdown report people can paste into a doc, ticket or PR."""
 
-from .schemas import ReviewRun
+from .personas import persona_title
+from .schemas import QUOTE_NOT_FOUND, ReviewRun
 
 
 MODE_LABEL = {"panel": "Deep roast (four critics reviewed independently, then The Referee: 5 calls)", "single": "Quick roast (one call plays all four critics and The Referee)"}
@@ -33,7 +34,7 @@ def to_markdown(run: ReviewRun, artifact_name: str, model: str, run_id: str | No
     lines += ["## The critics", ""]
     for c in run.critics:
         if c.status != "ok":
-            lines += [f"### {c.persona_id}: did not answer", "", ""]
+            lines += [f"### {persona_title(c.persona_id)}: did not answer", "", ""]
             continue
         r = c.review
         lines += [f"### {r.persona_name} · {r.role} · {r.severity}", ""]
@@ -44,6 +45,8 @@ def to_markdown(run: ReviewRun, artifact_name: str, model: str, run_id: str | No
             lines.append(f"- **{f.id}** · {f.category} · {f.evidence_class}: {f.text}")
             if f.quote and not f.quote_not_found:
                 lines.append(f'  - Evidence: "{f.quote}"')
+            elif f.quote_not_found:
+                lines.append(f"  - {QUOTE_NOT_FOUND}")
         if r.blocking_question:
             lines += ["", f"**Must answer:** {r.blocking_question}"]
         lines.append("")
