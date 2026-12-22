@@ -98,7 +98,17 @@ def start_fresh() -> None:
     st.session_state["pending_ticks"] = []
 
 
+def model_id_of(value) -> str:
+    """The model id for a pick. The dropdown can hand back its label ("✓ Claude", "GPT (needs …)") instead of
+    the id, for example after the view changed and the dropdown was drawn again; map that back to the model."""
+    if value in BY_ID:
+        return value
+    name = str(value or "").removeprefix("✓ ").split(" (needs ")[0].strip()
+    return next((m.id for m in MODELS if m.name == name), MODELS[0].id)
+
+
 ss = st.session_state
+ss["picked"] = model_id_of(ss.get("picked"))
 if VIEW == "review":  # the input is hidden: read the draft from where the widgets keep it
     artifact_type = ss.get("new_type", "").strip() if ss.get("artifact_type") == OTHER else ss.get("artifact_type", "")
     artifact_text = ss.get("artifact_text", "")
@@ -151,7 +161,7 @@ if VIEW == "new":
             pick_key = "model_pick_" + "-".join(order)  # a new list order is a new widget; keep the last pick
 
             def keep_pick() -> None:
-                ss["picked"] = ss[pick_key]
+                ss["picked"] = model_id_of(ss[pick_key])
 
             c_label.markdown("**Model**")
             picked = c_model.selectbox(
@@ -159,7 +169,7 @@ if VIEW == "new":
                 format_func=lambda i: op.option_label(BY_ID[i].name, i in answered, edited, BY_ID[i].available(), BY_ID[i].needs),
                 on_change=keep_pick, label_visibility="collapsed",
             )
-            ss["picked"] = picked
+            picked = ss["picked"] = model_id_of(picked)
             choice = BY_ID[picked]
             picked_answered = picked in answered and not edited
             label = op.button_label(bool(opinions), edited, picked_answered, choice.name)

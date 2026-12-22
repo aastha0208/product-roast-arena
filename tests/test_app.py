@@ -208,3 +208,15 @@ def test_reviewing_a_run_hides_the_input_and_new_roast_brings_back_the_draft(mon
     at.button(key="start_fresh").click().run()  # an empty box for something new; the run stays in Your runs
     assert at.text_area[0].value == ""
     assert not at.checkbox(key="pick_r-0001").value
+
+
+def test_a_model_label_left_in_the_pick_does_not_break_either_view(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    for view in ("review", "new"):
+        at = AppTest.from_file(str(ROOT / "app.py"))
+        at.session_state["picked"] = "✓ Claude"  # the dropdown's label, not the model id
+        at.session_state["view"] = view
+        at.run()
+        assert not at.exception, view
+        assert at.session_state["picked"] == "claude"  # mapped back to the model
