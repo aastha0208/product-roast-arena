@@ -442,7 +442,7 @@ def show_consolidation(c: cons.Consolidation, where: str, versions: dict[str, in
             landed, still = len(c.progress.landed), len(c.progress.still_open)
             new = sum(1 for i in c.issues if not i.carried)
             label = f"V{versions[c.progress.session_id]}" if c.progress.session_id in versions else "the earlier version"
-            progress = (f'<div class="pra-progress"><b>Since {label}:</b> ✓ {landed} of {landed + still} fixes landed'
+            progress = (f'<div class="pra-landed"><b>Since {label}:</b> ✓ {landed} of {landed + still} fixes landed'
                         f' · {still} still open · {new} new</div>')
         warnings = "".join(f'<div class="pra-cwarn">⚠ {escape(w)}</div>' for w in c.warnings)
         html(f'<div class="pra-label">Consolidated · {escape(names)}</div>{roast}'
