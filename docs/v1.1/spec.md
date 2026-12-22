@@ -38,7 +38,7 @@ The input row reads, left to right: **[button] · Deep mode · Model [▾]**, wi
 7. **Each opinion opens as a model pill**: Claude | GPT | Gemini. Pills look different from the Verdict | Critics | Report tabs.
 8. **The agreement strip** shows each model's verdict and a one-line gist, with a summary: "Only one opinion so far", "Split: Rework vs Proceed with conditions" (a tie), or "2 of 3 say Rework".
 9. **"Where they split"** appears when verdicts differ. It names which models said what, then the core disagreement drawn from their biggest tensions.
-10. **Editing the text** shows a note: "You changed the text. The opinions below were for the previous text. They're still in your run history." Old opinions fade. The next click starts fresh with the new text.
+10. **Editing the text** shows a note: "You changed the text. The opinions below were for the previous text. They're still in All Roasts, on the left." Old opinions fade. The next click starts fresh with the new text.
 11. A model that fails shows "Did not answer" in the strip and its tab; the others still show.
 
 ## Run history
@@ -49,7 +49,7 @@ All runs sits at the bottom of the page, collapsed, with a count such as "All ru
 
 1. **The table lists every roast, newest first:** date, name, type, run, model, mode, findings, verdict, time and Text ID. Runs with the same Text ID were on exactly the same text. **Download as CSV** saves the whole list.
 2. **Tick runs to open them** below the table, each as a pill with the usual Verdict, Critics and Report views.
-3. **Only runs of the same spec and type can be compared.** The first tick locks the table: other specs and types grey out, and a line says "Comparing runs of … (Specification)" with a **Clear** button. A different type is judged against a different bar, so it never counts as comparable. A run ticked outside the lock is unticked with the reason.
+3. **Only runs of the same spec and type can be compared.** The first tick locks the table: other specs and types grey out, and a line says "Comparing runs of … (Specification)" with a **Clear** button (now on the spec's card in All Roasts). A different type is judged against a different bar, so it never counts as comparable. A run ticked outside the lock is unticked with the reason.
 4. **The comparison adapts to what is ticked:**
    - **Same text:** "Do these runs agree?" with the agreement summary and where they split. The difference comes from the models or modes, not from edits.
    - **Different versions:** "How did the verdict change?" Runs are grouped by version (V1, V2…) with an arrow between them, and a headline such as "Better: Rework → Proceed with conditions".
@@ -145,5 +145,6 @@ Changes made after V1.1 was built, from trying it with real runs. The README des
 - **+ New Roast** at the top of the panel gives an empty box for something new. A roasted or loaded text goes (it stays in All Roasts); a draft that was never roasted stays. **Start fresh**, under the roast button, empties the box.
 - **Folding cards.** Each spec in All Roasts is a bordered card. The arrow by its name folds its runs away or shows them; a folded card keeps its ticks and shows how many. **Expand all** and **Collapse all**, next to the All Roasts heading, do it for every card.
 - **Clear on the card.** The Clear button moved from the bottom of the panel to the card with ticks, next to its name, and works while the card is folded. It unticks that spec's runs across all versions and models. Only one spec can be ticked at a time, so one Clear is enough.
+- **Verdict meanings.** The Referee gets a definition of each verdict, and the app shows its meaning with the verdict (prompt version v1.2).
 - **Buttons.** New Roast is grey with bold black text and a thin border. Red buttons always have white text, and Roast it is a paler red until there is enough text.
 - **Fix.** A model pick holding the dropdown's label ("✓ Claude") instead of the model ID no longer crashes the app.
