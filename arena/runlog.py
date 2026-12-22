@@ -10,7 +10,8 @@ from pathlib import Path
 
 from .schemas import ReviewRun
 
-PROMPT_VERSION = "v1.2"  # v1.1: critics also name strengths; v1.2: The Referee gets a definition of each verdict
+PROMPT_VERSION = "v1.3"  # v1.1: critics also name strengths; v1.2: The Referee gets a definition of each verdict;
+# v1.3: in a deep roast the critics also get the optional context, and The Referee names a critic that did not answer
 DEFAULT_LOG = Path("runs.jsonl")
 
 

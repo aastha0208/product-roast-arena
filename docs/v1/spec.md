@@ -206,16 +206,18 @@ The app never hides a failure: it shows which slot failed and logs the run anywa
 
 V1 is done when every box below is ticked on a local run.
 
-- [ ] A pasted artifact with type, name and both context inputs produces a verdict, four critic cards and a next move in Panel mode.
-- [ ] Users see no model choice; with Deep mode off, one call produces the same schema as the panel.
-- [ ] In Lab settings a model can be set per slot, and the log records both the requested and the reported model for each slot.
-- [ ] Every Explicit issue carries a quote that appears verbatim in the artifact, or is downgraded as specified.
-- [ ] A critic can return No material concern, and a strong artifact can receive Proceed.
-- [ ] Each gating rule is covered by a test that forces the forbidden verdict and checks the shown verdict and the override flag.
-- [ ] Each failure in the edge-case table is reproducible and behaves as specified.
-- [ ] Every run, including failed ones, appends a valid line to `runs.jsonl` with all fields.
-- [ ] The Markdown report contains the verdict, tension, fixes, next move, every finding with its class and quote, and the run configuration.
-- [ ] The UI shows estimated latency and cost before a run and actual figures after it.
+**Checked against the app on Dec 22, 2026,** by reading the code and running it with fake models. 5 of 10 are fully met. V1 shipped without the rest; each open box says what is missing.
+
+- [x] A pasted artifact with type, name and both context inputs produces a verdict, four critic cards and a next move in Panel mode. *The name is taken from the text. The context inputs reach the critics, The Referee and the rules.*
+- [x] Users see no model choice; with Deep mode off, one call produces the same schema as the panel. *True for V1; V1.1 then added the Model dropdown on purpose.*
+- [ ] In Lab settings a model can be set per slot, and the log records both the requested and the reported model for each slot. *Not built. One model plays every slot, and only the requested model is logged.*
+- [x] Every Explicit issue carries a quote that appears verbatim in the artifact, or is downgraded as specified. *A quote matches when only spacing or capitals differ. The screen and the report say when a quote was not found.*
+- [ ] A critic can return No material concern, and a strong artifact can receive Proceed. *The code allows both, shown with a fake model. Still needs a strong artifact reviewed by a real model.*
+- [x] Each gating rule is covered by a test that forces the forbidden verdict and checks the shown verdict and the override flag.
+- [ ] Each failure in the edge-case table is reproducible and behaves as specified. *Partly: invalid replies, a failed critic (named in the result), a failed Referee and short text are handled. Missing: a check on text over the model's limit, spotting a rejected key before the calls, telling The Referee to say when the text does not match its type, and the exact invalid-output message.*
+- [ ] Every run, including failed ones, appends a valid line to `runs.jsonl` with all fields. *Failed runs are logged. Missing fields: tokens, cost, schema\_valid, artifact\_id and the reported model.*
+- [x] The Markdown report contains the verdict, tension, fixes, next move, every finding with its class and quote, and the run configuration. *The run configuration is the mode and the model; the context inputs are not included.*
+- [ ] The UI shows estimated latency and cost before a run and actual figures after it. *Partly: calls and seconds are shown before, and seconds after. Cost in money is never shown.*
 
 ## Evaluation plan
 

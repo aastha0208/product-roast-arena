@@ -8,6 +8,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# Shown with a finding whose quote is not in the artifact (it is downgraded to Potential risk).
+QUOTE_NOT_FOUND = "Quote not found in your text, so this is marked as a potential risk."
+
 Severity = Literal["Critical", "Major", "Minor", "No material concern"]
 EvidenceClass = Literal["Explicit issue", "Missing information", "Potential risk"]
 
@@ -107,6 +110,15 @@ class Context(BaseModel):
 
     evidence: Evidence | None = None
     priority_fit: PriorityFit | None = None
+
+    def for_prompt(self) -> str:
+        """The context as prompt lines, the same for the critics and The Referee. Empty when nothing is set."""
+        lines = []
+        if self.evidence:
+            lines.append(f"Evidence for the need: {self.evidence}\n")
+        if self.priority_fit:
+            lines.append(f"Fit with current priority: {self.priority_fit}\n")
+        return "".join(lines)
 
 
 class MergedIssue(BaseModel):

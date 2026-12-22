@@ -146,5 +146,6 @@ Changes made after V1.1 was built, from trying it with real runs. The README des
 - **Folding cards.** Each spec in All Roasts is a bordered card. The arrow by its name folds its runs away or shows them; a folded card keeps its ticks and shows how many. **Expand all** and **Collapse all**, next to the All Roasts heading, do it for every card.
 - **Clear on the card.** The Clear button moved from the bottom of the panel to the card with ticks, next to its name, and works while the card is folded. It unticks that spec's runs across all versions and models. Only one spec can be ticked at a time, so one Clear is enough.
 - **Verdict meanings.** The Referee gets a definition of each verdict, and the app shows its meaning with the verdict (prompt version v1.2).
+- **Gaps from the V1 checklist.** In a deep roast the critics now get the optional context, not only The Referee. A critic that did not answer is named to The Referee and in the rule note. A finding whose quote is not in the text says so on screen and in the report (prompt version v1.3).
 - **Buttons.** New Roast is grey with bold black text and a thin border. Red buttons always have white text, and Roast it is a paler red until there is enough text.
 - **Fix.** A model pick holding the dropdown's label ("✓ Claude") instead of the model ID no longer crashes the app.
