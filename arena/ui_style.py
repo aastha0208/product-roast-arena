@@ -150,6 +150,7 @@ header[data-testid="stHeader"] { background: transparent; }
 
 /* Your runs: the side panel */
 [data-testid="stSidebar"][data-collapsed="false"] { min-width: 380px; }
+.pra-side-sep { border-top: 1px solid #e4e7ec; margin: 2px 0 4px; }
 .pra-side-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .pra-side-head b { font-size: 18px; color: #1d2433; }
 .pra-side-head span { font-size: 12px; color: #5b6475; }

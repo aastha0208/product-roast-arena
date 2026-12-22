@@ -179,3 +179,32 @@ def test_get_another_opinion_reloads_a_past_text_with_its_opinions(monkeypatch, 
     assert "Only one opinion so far" in " ".join(m.value for m in at.markdown)
     assert at.checkbox(key="pick_r-0001").value  # the loaded opinion stays ticked
     assert not any(b.key == "load_text" for b in at.button)  # it is the text in the box now
+
+
+def test_reviewing_a_run_hides_the_input_and_new_roast_brings_back_the_draft(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("arena.llm.client_from_env", lambda: ScriptedClient(referee_replies=[referee_reply("Rework")]))
+    at = AppTest.from_file(str(ROOT / "app.py"))
+    at.run()
+    at.text_area[0].input(ARTIFACT).run()
+    at.toggle(key="deep").set_value(True).run()
+    at.button[0].click().run()  # roast: stays in the new-roast view, with the results below
+    assert len(at.text_area) == 1 and at.checkbox(key="pick_r-0001").value
+
+    at.checkbox(key="pick_r-0001").uncheck().run()  # touching Your runs opens the review view
+    at.checkbox(key="pick_r-0001").check().run()
+    assert not at.exception
+    assert len(at.text_area) == 0  # no input while reviewing
+    page = " ".join(m.value for m in at.main.markdown)
+    assert "pra-results-head" in page and "The Gatekeeper" in page
+    assert any(b.key == "back_to_roast" for b in at.button)
+
+    at.button(key="new_roast").click().run()  # back to the input, with the draft and its opinion
+    assert not at.exception
+    assert at.text_area[0].value == ARTIFACT
+    assert at.checkbox(key="pick_r-0001").value
+
+    at.button(key="start_fresh").click().run()  # an empty box for something new; the run stays in Your runs
+    assert at.text_area[0].value == ""
+    assert not at.checkbox(key="pick_r-0001").value
