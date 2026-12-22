@@ -3,6 +3,7 @@
     python -m streamlit run app.py
 """
 
+import hashlib
 import re
 import time
 import typing
@@ -618,6 +619,8 @@ history = all_runs()
 newest_first = list(reversed(history))
 versions = hist.version_numbers(history)
 
+for k in [k for k in ss if str(k).startswith(TICK)]:  # a folded card draws no checkboxes; keep its ticks
+    ss[k] = ss[k]
 if (pending := ss.pop("pending_ticks", None)) is not None:  # after a roast or a load: tick that text's opinions
     for k in [k for k in ss if str(k).startswith(TICK)]:
         ss[k] = False
@@ -646,6 +649,11 @@ def new_roast() -> None:
         ss["pending_ticks"] = []
 
 
+def toggle_fold(fold: str) -> None:
+    """Fold a spec's card in All Roasts, or open it again."""
+    ss.setdefault("folded", set()).symmetric_difference_update({fold})
+
+
 def back_to_roast() -> None:
     """Back to this roast: the input again, with the text and its own opinions as they were."""
     ss["view"] = "new"
@@ -668,12 +676,18 @@ with st.sidebar:
         for spec in specs:
             spec_runs = [r for r in newest_first if hist.spec_of(r) == spec]
             other = lock is not None and spec != lock
-            # Each spec folds away; several can be open at once. The one you have ticked opens by itself.
-            # (No key: an expander keeps its open or closed state while its label stays the same.)
+            # Each spec's card folds away with the arrow in its heading; cards start open.
+            fold = "fold_" + hashlib.sha1("\x1f".join(spec).encode()).hexdigest()[:10]
+            folded = fold in ss.setdefault("folded", set())
             n_ticked = sum(1 for r in ticked if hist.spec_of(r) == spec)
-            title = f"{md_safe(spec[0] or 'Untitled')} · {md_safe(spec[1])}"
-            label = (f":gray[{title}]" if other else f"**{title}**") + (f" · :red[{n_ticked} ticked]" if n_ticked else "")
-            with st.expander(label, expanded=spec == lock):
+            name, kind = md_safe(spec[0] or "Untitled"), md_safe(spec[1])
+            label = (f":gray[{name} · {kind}]" if other else f"**{name}** · {kind}") + (f" · :red[{n_ticked} ticked]" if folded and n_ticked else "")
+            with st.container(border=True):
+                st.button(label, key=fold, on_click=toggle_fold, args=(fold,), type="tertiary",
+                          icon=":material/chevron_right:" if folded else ":material/expand_more:",
+                          help="Show this spec's runs" if folded else "Fold this spec's runs away")
+                if folded:
+                    continue
                 for sid in dict.fromkeys(r.get("session_id") for r in spec_runs):
                     runs_of_text = [r for r in spec_runs if r.get("session_id") == sid]
                     where_text = "the text in the box" if sid == box_sid else hist.day(runs_of_text[0].get("timestamp", ""))

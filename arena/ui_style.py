@@ -155,6 +155,12 @@ header[data-testid="stHeader"] { background: transparent; }
 .pra-side-head b { font-size: 18px; color: #1d2433; }
 .pra-side-head span { font-size: 12px; color: #5b6475; }
 .pra-side-spec { font-size: 13px; color: #5b6475; }
+/* the spec heading in each All Roasts card doubles as its fold button */
+[class*="st-key-fold_"] button { padding: 0; min-height: 0; justify-content: flex-start; text-align: left;
+  color: #5b6475; gap: 4px; }
+[class*="st-key-fold_"] button p { font-size: 13px; }
+[class*="st-key-fold_"] button strong { color: #1d2433; }
+[class*="st-key-fold_"] button:hover { color: #1d2433; }
 .pra-side-spec b { color: #1d2433; }
 .pra-side-grey, .pra-side-grey b { color: #98a2b3; }
 .pra-side-ver { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b6475;

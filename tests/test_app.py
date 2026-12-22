@@ -116,7 +116,7 @@ def test_all_runs_lists_every_text_and_skips_broken_lines(monkeypatch, tmp_path)
     at = AppTest.from_file(str(ROOT / "app.py")).run()  # nothing pasted: the side panel lists every run
     assert not at.exception
     side = " ".join(m.value for m in at.sidebar.markdown)
-    specs = [e.label for e in at.sidebar.expander]  # each spec is a collapsible section, closed until ticked
+    specs = [b.label for b in at.sidebar.button if str(b.key).startswith("fold_")]  # each card's heading folds it
     assert "2 runs · 2 texts" in side
     assert len(specs) == 2 and "Other spec" in specs[0] and "Audit export" in specs[1]  # the newest spec first
     boxes = at.sidebar.checkbox
@@ -231,3 +231,19 @@ def test_a_model_label_left_in_the_pick_does_not_break_either_view(monkeypatch, 
         at.run()
         assert not at.exception, view
         assert at.session_state["picked"] == "claude"  # mapped back to the model
+
+
+def test_folding_a_spec_card_hides_its_runs_and_keeps_its_ticks(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    append_run(sample_run(), "Audit export", ARTIFACT, "m", path=tmp_path / "runs.jsonl")
+    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    at.checkbox(key="pick_r-0001").check().run()
+    fold = next(b for b in at.sidebar.button if str(b.key).startswith("fold_"))
+    fold.click().run()  # fold: the run's checkbox goes, its tick stays
+    assert not at.exception
+    assert not [c for c in at.sidebar.checkbox if c.key == "pick_r-0001"]
+    assert at.session_state["pick_r-0001"]
+    assert "1 ticked" in next(b for b in at.sidebar.button if str(b.key).startswith("fold_")).label
+    next(b for b in at.sidebar.button if str(b.key).startswith("fold_")).click().run()  # open again
+    assert at.checkbox(key="pick_r-0001").value
