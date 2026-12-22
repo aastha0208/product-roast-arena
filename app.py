@@ -665,7 +665,7 @@ def to_review() -> None:
 
 
 with st.sidebar:
-    st.button("New Roast", key="new_roast", icon=":material/add:", on_click=new_roast, width="stretch", type="primary")
+    st.button("New Roast", key="new_roast", icon=":material/add:", on_click=new_roast, width="stretch")
     html('<div class="pra-side-sep"></div>')
     texts = len({r.get("session_id") for r in history})
     count = f"{len(history)} {'run' if len(history) == 1 else 'runs'} · {texts} {'text' if texts == 1 else 'texts'}"

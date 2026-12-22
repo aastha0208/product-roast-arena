@@ -45,6 +45,13 @@ header[data-testid="stHeader"] { background: transparent; }
 .stButton button[kind="primary"] { background: #d92d20; border: 0; border-radius: 10px; font-weight: 700;
   font-size: 15px; min-height: 44px; padding: 0 26px; box-shadow: 0 4px 12px rgba(217,45,32,.22); }
 .stButton button[kind="primary"]:hover { background: #b42318; }
+.stButton button[kind="primary"], .stButton button[kind="primary"] p { color: #fff; }
+/* not ready yet (no text): still red with white text, just paler */
+.stButton button[kind="primary"]:disabled { background: #d92d20; color: #fff; opacity: .55; box-shadow: none; }
+/* + New Roast: grey with black text */
+.st-key-new_roast button { background: #e4e7ec; border: 0; border-radius: 10px; font-weight: 600; min-height: 44px; }
+.st-key-new_roast button, .st-key-new_roast button p { color: #1d2433; }
+.st-key-new_roast button:hover { background: #d0d5dd; }
 
 /* Live progress */
 .pra-progress { background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 22px; margin: 8px 0 4px; }
