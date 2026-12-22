@@ -14,10 +14,7 @@ Then The Referee gives a stage-aware verdict: Proceed, Proceed with conditions, 
 
 https://github.com/user-attachments/assets/de2c6dfa-5c9c-412c-8a21-648ee7aa318c
 
-
-
-
-
+*The demo is the real app with sample replies in place of live AI calls, so answers arrive faster than they will for you.*
 
 ## Status
 
