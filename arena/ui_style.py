@@ -49,7 +49,8 @@ header[data-testid="stHeader"] { background: transparent; }
 /* not ready yet (no text): still red with white text, just paler */
 .stButton button[kind="primary"]:disabled { background: #d92d20; color: #fff; opacity: .55; box-shadow: none; }
 /* + New Roast: grey with black text */
-.st-key-new_roast button { background: #e4e7ec; border: 0; border-radius: 10px; font-weight: 600; min-height: 44px; }
+.st-key-new_roast button { background: #e4e7ec; border: 1px solid rgba(29, 36, 51, .2); border-radius: 8px;
+  font-weight: 600; min-height: 44px; }  /* the same border as Load this text */
 .st-key-new_roast button, .st-key-new_roast button p { color: #1d2433; }
 .st-key-new_roast button:hover { background: #d0d5dd; }
 
