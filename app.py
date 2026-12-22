@@ -7,6 +7,7 @@ import hashlib
 import re
 import time
 import typing
+from pathlib import Path
 from html import escape
 
 import streamlit as st
@@ -82,6 +83,7 @@ if "artifact_type" not in st.session_state:
 
 # Two views: "new" shows the input to roast something; "review" shows only the results of the runs ticked in
 # All Roasts. Ticking a run opens the review view; + New Roast or Load this text opens the new one.
+SAMPLE = Path(__file__).resolve().parent / "examples" / "audit_log_export.md"
 DRAFT_KEYS = ("artifact_text", "artifact_type", "new_type", "evidence", "fit", "deep")
 for k in DRAFT_KEYS:  # a widget's value is dropped when it isn't drawn; keep the draft while reviewing
     if k in st.session_state:
@@ -97,6 +99,12 @@ def start_fresh() -> None:
     st.session_state["evidence"] = st.session_state["fit"] = NOT_SET
     st.session_state["opinions"], st.session_state["opinion_key"] = {}, None
     st.session_state["pending_ticks"] = []
+
+
+def try_sample() -> None:
+    """Fill the empty box with the sample spec, so a first visit has something to roast."""
+    st.session_state["artifact_text"] = SAMPLE.read_text(encoding="utf-8")
+    st.session_state["artifact_type"] = "Specification"
 
 
 def model_id_of(value) -> str:
@@ -206,6 +214,9 @@ if VIEW == "new":
         if artifact_text or opinions:
             st.button("Start fresh", key="start_fresh", on_click=start_fresh, type="tertiary", icon=":material/restart_alt:",
                       help="Empty the box to roast something new. Your earlier runs stay in All Roasts.")
+        else:  # the same spot as Start fresh, so nothing moves when one replaces the other
+            st.button("Try a sample", key="try_sample", on_click=try_sample, type="tertiary", icon=":material/description:",
+                      help="Fill the box with a sample spec, a scheduled audit-log export. Nothing runs until you click Roast it.")
 
 progress_box = st.empty()  # the live progress card, filled when a roast runs (end of script)
 
@@ -727,7 +738,7 @@ with st.sidebar:
                     for r in runs_of_text:
                         st.checkbox(tick_label(r), key=TICK + r["run_id"], disabled=other, on_change=to_review)
                         html(f'<div class="pra-side-detail">{escape(tick_detail(r))}</div>')
-        if lock:
+        if lock and len(specs) > 1:
             st.caption("Others are greyed out while you compare this one, because they can't be compared fairly.")
         st.caption(f"{len(ticked)} ticked · showing at the top" if ticked else "Tick runs to see them at the top.")
 
