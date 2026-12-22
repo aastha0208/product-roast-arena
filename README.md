@@ -10,13 +10,11 @@ Paste an idea, proposal, spec, pricing change or AI workflow. Four critics revie
 
 Then The Referee gives a stage-aware verdict: Proceed, Proceed with conditions, or Rework, names the biggest tension between the critics, and suggests the next move.
 
-![Product Roast Arena: Claude, GPT and Gemini roast a spec, then their findings are consolidated into one short list](docs/media/product-roast-arena-demo.gif)
+<img width="860" height="538" alt="product-roast-arena-demo" src="https://github.com/user-attachments/assets/36706fb9-6604-47d7-9895-efb378bfd873" />
 
-**[Watch the full demo as a video](docs/media/product-roast-arena-demo.mp4)** (just over a minute, sharper than the GIF): try the sample spec, get Claude's quick roast, ask GPT for a second opinion and Gemini for a third in Deep mode, then consolidate them into one short list.
+https://github.com/user-attachments/assets/de2c6dfa-5c9c-412c-8a21-648ee7aa318c
 
 *The demo is the real app with sample replies in place of live AI calls, so answers arrive faster than they will for you.*
-
-
 
 ## Status
 
