@@ -53,6 +53,9 @@ header[data-testid="stHeader"] { background: transparent; }
   font-weight: 600; min-height: 44px; }  /* the same border as Load this text */
 .st-key-new_roast button, .st-key-new_roast button p { color: #1d2433; font-weight: 700; }
 .st-key-new_roast button:hover { background: #d0d5dd; }
+/* already on a new roast: clearly fainter */
+.st-key-new_roast button:disabled { background: #f2f4f7; border-color: #e4e7ec; }
+.st-key-new_roast button:disabled, .st-key-new_roast button:disabled p { color: #98a2b3; }
 
 /* Live progress */
 .pra-progress { background: #fff; border: 1px solid #e4e7ec; border-radius: 16px; padding: 18px 22px; margin: 8px 0 4px; }
