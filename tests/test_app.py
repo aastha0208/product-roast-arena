@@ -116,8 +116,9 @@ def test_all_runs_lists_every_text_and_skips_broken_lines(monkeypatch, tmp_path)
     at = AppTest.from_file(str(ROOT / "app.py")).run()  # nothing pasted: the side panel lists every run
     assert not at.exception
     side = " ".join(m.value for m in at.sidebar.markdown)
+    specs = [e.label for e in at.sidebar.expander]  # each spec is a collapsible section, closed until ticked
     assert "2 runs · 2 texts" in side
-    assert side.index("Other spec") < side.index("Audit export")  # the newest spec first
+    assert len(specs) == 2 and "Other spec" in specs[0] and "Audit export" in specs[1]  # the newest spec first
     boxes = at.sidebar.checkbox
     assert [b.key for b in boxes] == ["pick_r-0002", "pick_r-0001"]
     assert "Deep" in boxes[0].label and "4 findings" not in boxes[0].label

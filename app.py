@@ -668,9 +668,12 @@ with st.sidebar:
         for spec in specs:
             spec_runs = [r for r in newest_first if hist.spec_of(r) == spec]
             other = lock is not None and spec != lock
-            with st.container(border=True):
-                html(f'<div class="pra-side-spec{" pra-side-grey" if other else ""}"><b>{escape(spec[0] or "Untitled")}</b>'
-                     f' · {escape(spec[1])}</div>')
+            # Each spec folds away; several can be open at once. The one you have ticked opens by itself.
+            # (No key: an expander keeps its open or closed state while its label stays the same.)
+            n_ticked = sum(1 for r in ticked if hist.spec_of(r) == spec)
+            title = f"{md_safe(spec[0] or 'Untitled')} · {md_safe(spec[1])}"
+            label = (f":gray[{title}]" if other else f"**{title}**") + (f" · :red[{n_ticked} ticked]" if n_ticked else "")
+            with st.expander(label, expanded=spec == lock):
                 for sid in dict.fromkeys(r.get("session_id") for r in spec_runs):
                     runs_of_text = [r for r in spec_runs if r.get("session_id") == sid]
                     where_text = "the text in the box" if sid == box_sid else hist.day(runs_of_text[0].get("timestamp", ""))
