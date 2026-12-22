@@ -655,6 +655,15 @@ def toggle_fold(fold: str) -> None:
     ss.setdefault("folded", set()).symmetric_difference_update({fold})
 
 
+def fold_key(spec: tuple[str, str]) -> str:
+    return "fold_" + hashlib.sha1("\x1f".join(spec).encode()).hexdigest()[:10]
+
+
+def fold_all(fold: bool) -> None:
+    """Collapse all or Expand all: every card in All Roasts at once. Ticks stay."""
+    ss["folded"] = {fold_key(s) for s in specs} if fold else set()
+
+
 def back_to_roast() -> None:
     """Back to this roast: the input again, with the text and its own opinions as they were."""
     ss["view"] = "new"
@@ -670,23 +679,35 @@ with st.sidebar:
     html('<div class="pra-side-sep"></div>')
     texts = len({r.get("session_id") for r in history})
     count = f"{len(history)} {'run' if len(history) == 1 else 'runs'} · {texts} {'text' if texts == 1 else 'texts'}"
-    html(f'<div class="pra-side-head"><b>All Roasts</b><span>{count if history else ""}</span></div>')
     if not history:
+        html('<div class="pra-side-head"><b>All Roasts</b></div>')
         st.caption("Every roast you do is listed here. Tick runs to see them at the top.")
     else:
+        n_folded = len({fold_key(s) for s in specs} & ss.setdefault("folded", set()))
+        with st.container(horizontal=True, vertical_alignment="center", gap="small", key="side_head"):
+            html('<div class="pra-side-head"><b>All Roasts</b></div>')
+            st.button("Expand all", key="expand_all", on_click=fold_all, args=(False,), type="tertiary",
+                      disabled=not n_folded, width="content")
+            st.button("Collapse all", key="collapse_all", on_click=fold_all, args=(True,), type="tertiary",
+                      disabled=n_folded == len(specs), width="content")
+        html(f'<div class="pra-side-count">{count}</div>')
         for spec in specs:
             spec_runs = [r for r in newest_first if hist.spec_of(r) == spec]
             other = lock is not None and spec != lock
             # Each spec's card folds away with the arrow in its heading; cards start open.
-            fold = "fold_" + hashlib.sha1("\x1f".join(spec).encode()).hexdigest()[:10]
-            folded = fold in ss.setdefault("folded", set())
+            fold = fold_key(spec)
+            folded = fold in ss["folded"]
             n_ticked = sum(1 for r in ticked if hist.spec_of(r) == spec)
             name, kind = md_safe(spec[0] or "Untitled"), md_safe(spec[1])
             label = (f":gray[{name} · {kind}]" if other else f"**{name}** · {kind}") + (f" · :red[{n_ticked} ticked]" if folded and n_ticked else "")
             with st.container(border=True):
-                st.button(label, key=fold, on_click=toggle_fold, args=(fold,), type="tertiary",
-                          icon=":material/chevron_right:" if folded else ":material/expand_more:",
-                          help="Show this spec's runs" if folded else "Fold this spec's runs away")
+                with st.container(horizontal=True, vertical_alignment="top", gap="small", key=f"head_{fold}"):
+                    st.button(label, key=fold, on_click=toggle_fold, args=(fold,), type="tertiary",
+                              icon=":material/chevron_right:" if folded else ":material/expand_more:",
+                              help="Show this spec's runs" if folded else "Fold this spec's runs away")
+                    if n_ticked:  # only one spec can be ticked at a time, so this clears every tick
+                        st.button("Clear", key=fold.replace("fold_", "clear_"), on_click=clear_ticks, type="tertiary",
+                                  help="Untick this spec's runs, across all versions and models", width="content")
                 if folded:
                     continue
                 for sid in dict.fromkeys(r.get("session_id") for r in spec_runs):
@@ -700,7 +721,6 @@ with st.sidebar:
         if lock:
             st.caption("Others are greyed out while you compare this one, because they can't be compared fairly.")
         st.caption(f"{len(ticked)} ticked · showing at the top" if ticked else "Tick runs to see them at the top.")
-        st.button("Clear", key="hist_clear", on_click=clear_ticks, disabled=not ticked, width="stretch")
 
 
 # --- Results: whatever is ticked in the side panel ---------------------------------------

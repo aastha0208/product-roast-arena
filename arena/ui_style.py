@@ -162,7 +162,17 @@ header[data-testid="stHeader"] { background: transparent; }
 .pra-side-sep { border-top: 1px solid #e4e7ec; margin: 2px 0 4px; }
 .pra-side-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .pra-side-head b { font-size: 18px; color: #1d2433; }
-.pra-side-head span { font-size: 12px; color: #5b6475; }
+.pra-side-count { font-size: 12px; color: #5b6475; margin-top: -10px; }
+/* All Roasts heading: the title on the left, Expand all and Collapse all on the right */
+.st-key-side_head > :first-child { flex: 1 1 auto; }
+.st-key-side_head button, [class*="st-key-clear_"] button { padding: 0; min-height: 0; }
+.st-key-side_head button p, [class*="st-key-clear_"] button p { font-size: 13px; white-space: nowrap; }
+/* a card's heading: a long name wraps and leaves room for Clear */
+[class*="st-key-head_fold_"] { flex-wrap: nowrap; }
+[class*="st-key-head_fold_"] > [class*="st-key-fold_"] { flex: 1 1 0; min-width: 0; }
+[class*="st-key-head_fold_"] > [class*="st-key-clear_"] { flex: 0 0 auto; }
+[class*="st-key-fold_"] button > *, [class*="st-key-fold_"] button > * > * { justify-content: flex-start; }
+[class*="st-key-fold_"] button, [class*="st-key-fold_"] button * { white-space: normal; text-overflow: clip; }
 .pra-side-spec { font-size: 13px; color: #5b6475; }
 /* the spec heading in each All Roasts card doubles as its fold button */
 [class*="st-key-fold_"] button { padding: 0; min-height: 0; justify-content: flex-start; text-align: left;
