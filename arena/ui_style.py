@@ -165,7 +165,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .pra-side-count { font-size: 12px; color: #5b6475; margin-top: -10px; }
 /* All Roasts heading: the title on the left, Expand all and Collapse all on the right */
 .st-key-side_head > :first-child { flex: 1 1 auto; }
-.st-key-side_head button, [class*="st-key-clear_"] button { padding: 0; min-height: 0; }
+.st-key-side_head button, [class*="st-key-clear_"]:not(.st-key-clear_all) button { padding: 0; min-height: 0; }
 .st-key-side_head button p, [class*="st-key-clear_"] button p { font-size: 13px; white-space: nowrap; }
 /* a card's heading: a long name wraps and leaves room for Clear */
 [class*="st-key-head_fold_"] { flex-wrap: nowrap; }

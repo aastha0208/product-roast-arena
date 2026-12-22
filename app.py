@@ -721,6 +721,7 @@ with st.sidebar:
         if lock:
             st.caption("Others are greyed out while you compare this one, because they can't be compared fairly.")
         st.caption(f"{len(ticked)} ticked · showing at the top" if ticked else "Tick runs to see them at the top.")
+        st.button("Clear all", key="clear_all", on_click=clear_ticks, disabled=not ticked, width="stretch")
 
 
 # --- Results: whatever is ticked in the side panel ---------------------------------------
