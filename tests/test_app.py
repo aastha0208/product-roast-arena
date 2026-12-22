@@ -226,6 +226,29 @@ def test_reviewing_a_run_hides_the_input_and_new_roast_gives_an_empty_box(monkey
     assert at.text_area[0].value == "A draft I have not roasted yet."
 
 
+def test_new_roast_is_greyed_out_until_a_roast_is_finished(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("arena.llm.client_from_env", lambda: ScriptedClient(referee_replies=[referee_reply("Rework")]))
+    at = AppTest.from_file(str(ROOT / "app.py")).run()
+    assert at.button(key="new_roast").disabled  # an empty box
+    at.text_area[0].input(ARTIFACT).run()
+    assert at.button(key="new_roast").disabled  # a draft that was never roasted
+    at.toggle(key="deep").set_value(True).run()
+    at.button[0].click().run()
+    assert not at.exception
+    assert not at.button(key="new_roast").disabled  # a finished roast to move on from
+
+    at.text_area[0].input(ARTIFACT + " Edited.").run()
+    assert not at.button(key="new_roast").disabled  # the old results still show
+    at.button(key="start_fresh").click().run()
+    assert at.button(key="new_roast").disabled
+    at.checkbox(key="pick_r-0001").check().run()
+    assert not at.button(key="new_roast").disabled  # reviewing: the way back to a new roast
+    at.button(key="new_roast").click().run()
+    assert at.button(key="new_roast").disabled
+
+
 def test_a_model_label_left_in_the_pick_does_not_break_either_view(monkeypatch, tmp_path):
     monkeypatch.setenv("LLM_API_KEY", "test")
     monkeypatch.chdir(tmp_path)

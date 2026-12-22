@@ -677,7 +677,11 @@ def to_review() -> None:
 
 
 with st.sidebar:
-    st.button("New Roast", key="new_roast", icon=":material/add:", on_click=new_roast, width="stretch")
+    # Greyed out, not hidden, until there is a roast to move on from: hiding it would make the list below jump
+    # when a tick opens the review view.
+    already_new = VIEW == "new" and not ss.get("opinions")
+    st.button("New Roast", key="new_roast", icon=":material/add:", on_click=new_roast, width="stretch",
+              disabled=already_new, help="You're already on a new roast." if already_new else None)
     html('<div class="pra-side-sep"></div>')
     texts = len({r.get("session_id") for r in history})
     count = f"{len(history)} {'run' if len(history) == 1 else 'runs'} · {texts} {'text' if texts == 1 else 'texts'}"
