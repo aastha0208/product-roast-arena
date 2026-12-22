@@ -12,7 +12,7 @@ Then The Referee gives a stage-aware verdict: Proceed, Proceed with conditions, 
 
 ![Product Roast Arena: Claude, GPT and Gemini roast a spec, then their findings are consolidated into one short list](docs/media/product-roast-arena-demo.gif)
 
-**Full demo (54 seconds):** paste a spec, get Claude's roast, ask GPT and Gemini for second and third opinions, then consolidate them into one short list. 
+**Full demo (54 seconds):** paste a spec, get Claude's roast, ask GPT and Gemini for second and third opinions, then consolidate them into one short list. Recorded before the **All Roasts** side panel, so the run tables at the end look different now.
 
 
 https://github.com/user-attachments/assets/494ce138-26bd-4e21-98ec-6c1c5b00a7e4
@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/494ce138-26bd-4e21-98ec-6c1c5b00a7e4
 
 ## Status
 
-V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and every run on the same text is listed for comparison.
+V1 is built: a Streamlit screen where four critics review the artifact, each with its own colour, icon and one-line gut reaction, then The Referee weighs their views into one verdict, checked by plain-code rules. Results open on a Verdict tab (colour-coded banner, top fixes and a scorecard per critic), with Critics and Report tabs beside it, and a live progress view shows each critic finishing. Every run is saved to runs.jsonl and can be downloaded as a Markdown report. A Deep mode toggle switches between a quick roast (one call plays all four critics) and a deep roast (four independent critics, then The Referee), and past runs can be compared.
 
 V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the roast button, and each model's review opens in its own tab, with a strip showing where the verdicts agree and where they split. **Consolidate findings** then turns all the opinions into one short page with a checklist that follows your spec across versions, and **All Roasts**, a side panel on the left, keeps every roast so you can compare versions or reload a past text. Each version's spec, prototypes and experiments are in `docs/v1/`, `docs/v1.1/` and so on.
 
@@ -30,9 +30,9 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | Phase | What it adds | Status |
 | --- | --- | --- |
 | **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history ([spec](docs/v1/spec.md)) | ✅ Shipped (`v1.0`) |
-| **V1.1** | More opinions on GPT and Gemini, consolidated findings with a checklist, and run history ([spec](docs/v1.1/spec.md)) | Built, testing with real models |
+| **V1.1** | More opinions on GPT and Gemini, consolidated findings with a checklist, run history, and comparing versions of a revised spec ([spec](docs/v1.1/spec.md)) | Built, testing with real models |
 | **V1.2** | A combined report download: every model's review and the consolidated view in one file | Planned |
-| **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, re-roast a revised spec, team rubrics, Jira, Confluence and GitHub integration | Ideas |
+| **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, team rubrics, Jira, Confluence and GitHub integration | Ideas |
 
 ## What's here
 
@@ -50,6 +50,8 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | `app.py`, `arena/` | The Streamlit app and the review engine: critics, The Referee, rules, run log, report |
 | `personas/`, `prompts/` | Each critic's prompt and categories, and The Referee's instructions |
 | `models.toml` | The models in the Model dropdown. Add a block to offer another one |
+| `examples/` | A sample spec to try, with problems planted in it |
+| `tests/` | Tests that use a fake model, so they need no API key |
 
 The prototypes are Claude Design canvases (`Main.dc.html` plus `canvas.json`). They run inside Claude Design, not as standalone web pages. Findings shown in them are illustrative sample data.
 
@@ -146,6 +148,19 @@ Your browser opens the app at `http://localhost:8501`. The app runs only on your
 
 **Next time:** open a terminal in the project folder (step 3) and run the same command. You don't need to repeat the setup.
 
+### Update to the latest version
+
+Stop the app first (**Ctrl + C** in its terminal).
+
+- **If you downloaded the ZIP:** download and unzip a fresh copy (step 2), then copy these files from your old folder into the new one, skipping any you don't have:
+  - `.env`: your API keys
+  - `runs.jsonl`: your past roasts
+  - `consolidations.jsonl` and `checklist.json`: your consolidated findings and ticked fixes
+  - `custom_types.json`: the types you saved
+- **If you use Git:** run `git pull` on `main`. Your files stay where they are.
+
+Then run step 4 again, in case the app needs something new, and start it.
+
 ### Roast something
 
 1. **Pick what you're reviewing.**
@@ -175,7 +190,7 @@ Edit your text and click **Roast it again** to see whether the fixes landed. Opi
 
 **All Roasts**, the side panel on the left, lists every roast, grouped by what you reviewed (its name and type) and then by version (V1, V2…). Each spec is a card; click the arrow by its name to fold its runs away or show them again (a folded card keeps its ticks and says how many). **Expand all** and **Collapse all**, next to the All Roasts heading, do this for every card at once. Each run is a checkbox with its model, mode and verdict, and a small line under it with its findings, time and run ID. Runs under the same version (same Text ID) were on exactly the same text. Ticking a run shows only its results, without the input. **New Roast** at the top of the panel gives you an empty box for something new (a draft you never roasted stays). When you are looking at the text you were working on, **Back to this roast** returns to it; for a past text, **Load this text** puts it back in the box. **Start fresh**, under the roast button, empties the box. To make more room, close the panel with the arrow at its top; the arrow at the top left of the page opens it again.
 
-The results area at the top shows whatever is ticked. After a roast, that text's opinions are ticked for you, so it works as before. Tick older runs to compare them, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear**, next to that spec's name, unticks all its runs, whatever their version or model. Runs on exactly the same text answer **Do the models agree?**. Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
+The results area at the top shows whatever is ticked. After a roast, that text's opinions are ticked for you, so it works as before. Tick older runs to compare them, with the same Verdict, Critics and Report views. Only runs of the same spec and type can be compared: once you tick one, the others grey out, and **Clear**, next to that spec's name, unticks all its runs, whatever their version or model. Runs on exactly the same text answer **Do the models agree?** (or **Do these runs agree?** if you ticked the same model twice). Runs on different versions of your text answer **How did the verdict change?**, so you can see whether your fixes landed.
 
 Once two or more models have roasted the same text, **Consolidate findings** turns everything they said into one short page:
 
@@ -253,7 +268,7 @@ python -m pytest                                                              # 
 
 **Decision.** Quick by default, deep on demand. The single prompt caught the planted problems, so it is the fast default (a **quick roast**). The panel keeps each lens sharper, so it is one toggle away (**Deep mode**). One run on one spec is not proof, so the next step is 2 to 3 runs per mode on a few more specs, including a strong spec that should pass.
 
-## Planned stack
+## Stack
 
 Python, Streamlit, Pydantic, and an OpenAI-compatible client. Claude is the default model; GPT and Gemini are reached with your own OpenAI and Google keys, with OpenRouter as an optional fallback.
 

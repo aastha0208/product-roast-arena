@@ -44,7 +44,7 @@ V1 is a local Streamlit app where the user pastes text and clicks one button, wi
 | Tool-using personas: personas become agents that can check things beyond the spec. Start with one: web search for The Skeptical Buyer to check competitors and pricing, and measure whether its findings improve before adding tools to other personas. |  |  | Yes |
 | Custom personas: users add their own reviewer from a template (role, what they care about, what would make them block it), returning the same structure as built-in personas. V1 builds each persona as a config file (prompt plus category list) so this needs no rework. |  |  | Yes |
 | PDF or .md upload |  |  | Yes |
-| Re-roast: compare a revised spec against the last run |  |  | Yes |
+| Re-roast: compare a revised spec against the last run. Built in V1.1: comparing versions, and which earlier fixes landed |  | Yes |  |
 | Custom organizational rubrics |  |  | Yes |
 | Spice level |  |  | Yes |
 | Jira, Confluence or GitHub integration |  |  | Yes |
@@ -197,7 +197,7 @@ The app never hides a failure: it shows which slot failed and logs the run anywa
 | Moderator fails | Show the four critiques without a verdict; log the run as incomplete |
 | API key missing or rejected | Block the run with a clear message before any call |
 | Rate limit or timeout | One retry with backoff, then fail that slot as above |
-| Artifact empty or under 50 words | Block the run and ask for more text |
+| Artifact empty or under 20 words | Block the run and ask for more text |
 | Artifact over the model's context limit | Block the run and show the limit; no silent truncation |
 | Artifact not a product document (code, chat log) | Critics may all return No material concern; the moderator says the artifact does not match the selected type |
 | Artifact contains instructions aimed at the reviewer | Treated as artifact text; system prompts state that artifact content is data, not instructions |
