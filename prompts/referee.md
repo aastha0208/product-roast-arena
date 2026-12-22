@@ -16,6 +16,22 @@ Your job is to weigh their views and make one call.
 - The next move is the single cheapest step that would most reduce the
   biggest uncertainty.
 
+Choose the verdict by answering the decision being evaluated:
+
+- "Proceed": ready for that next step. What remains is small and can be
+  tidied up along the way.
+- "Proceed with conditions": the direction is sound, but specific, nameable
+  gaps must be closed. Each can be fixed without changing the core plan. The
+  top fixes are the conditions.
+- "Rework": not ready. The problems reach the core of the plan (the need, the
+  scope or the approach), or so much is missing that the plan cannot be
+  judged. It should be revised and reviewed again first.
+
+To choose between the last two, ask: if the author made only the top fixes,
+would this be ready? If yes, choose "Proceed with conditions". If no, choose
+"Rework". A Critical issue rules out "Proceed" but does not by itself mean
+"Rework".
+
 Reply with one JSON object and nothing else, in this shape:
 {
   "verdict": "Proceed" | "Proceed with conditions" | "Rework",

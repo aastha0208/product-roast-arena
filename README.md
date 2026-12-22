@@ -163,6 +163,9 @@ Your browser opens the app at `http://localhost:8501`. The app runs only on your
 6. Click **Roast it** and watch the critics finish.
 7. **Read the results:**
    - **Verdict:** Proceed, Proceed with conditions, or Rework, with the top fixes and a scorecard for each critic.
+     - *Proceed*: ready for the next step; tidy up what remains as you go.
+     - *Proceed with conditions*: the direction is sound; close the top fixes as you move ahead.
+     - *Rework*: not ready yet; revise the plan, then roast it again.
    - **Critics:** each critic's reaction, findings and the question you must answer.
    - **Report:** click **Download report** to save everything as a file you can share.
 

@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import append_run, session_id
+from arena.schemas import VERDICT_MEANING
 from tests.test_referee import ARTIFACT, ScriptedClient, referee_reply
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,6 +56,7 @@ def test_screen_shows_results_after_a_run(monkeypatch, tmp_path):
     assert not at.exception
     page = " ".join(m.value for m in at.markdown)
     assert "Rework" in page and "The Gatekeeper" in page
+    assert VERDICT_MEANING["Rework"] in page  # the banner says what the verdict means
     assert (tmp_path / "runs.jsonl").exists()
     assert at.checkbox(key="pick_r-0001").value  # the new run is ticked, so it shows at the top
     assert "the text in the box" in page

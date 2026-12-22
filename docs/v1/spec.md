@@ -148,7 +148,11 @@ An undocumented safeguard is Missing information, never an Explicit issue.
 | Pricing change | Ready for rollout? |
 | AI workflow | Ready for controlled deployment? |
 
-Verdicts: **Proceed**, **Proceed with conditions**, **Rework**.
+| Verdict | Meaning |
+| --- | --- |
+| **Proceed** | Ready for the next step; what remains is small. |
+| **Proceed with conditions** | The direction is sound, but specific gaps must be closed. The top fixes are the conditions. |
+| **Rework** | Not ready. The problems reach the core of the plan, or too much is missing to judge it. Revise and review again. |
 
 ### Gating rules
 
