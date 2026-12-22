@@ -143,7 +143,10 @@ def test_ticking_a_run_shows_it_and_greys_other_specs(monkeypatch, tmp_path):
     page = " ".join(m.value for m in at.markdown)
     assert "1 run · V1 of Audit export" in page and "The Gatekeeper" in page
     assert next(b for b in at.button if b.key == "load_text").label == "Load this text"
-    at.button(key="hist_clear").click().run()
+    clears = [b for b in at.sidebar.button if str(b.key).startswith("clear_")]
+    assert len(clears) == 1  # only the card with ticks offers Clear
+    clears[0].click().run()
+    assert not [b for b in at.sidebar.button if str(b.key).startswith("clear_")]
     assert not at.checkbox(key="pick_r-0001").value and not at.checkbox(key="pick_r-0002").disabled
 
 
@@ -249,3 +252,30 @@ def test_folding_a_spec_card_hides_its_runs_and_keeps_its_ticks(monkeypatch, tmp
     assert "1 ticked" in next(b for b in at.sidebar.button if str(b.key).startswith("fold_")).label
     next(b for b in at.sidebar.button if str(b.key).startswith("fold_")).click().run()  # open again
     assert at.checkbox(key="pick_r-0001").value
+
+
+def test_expand_and_collapse_all_and_clear_on_a_folded_card(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.chdir(tmp_path)
+    log = tmp_path / "runs.jsonl"
+    append_run(sample_run(), "Audit export", ARTIFACT, "m", path=log)
+    append_run(sample_run(), "Audit export", ARTIFACT + " Edited.", "m2", path=log)  # V2, another model
+    append_run(sample_run(), "Other spec", ARTIFACT + " Other.", "m", path=log)
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    assert at.button(key="expand_all").disabled and not at.button(key="collapse_all").disabled  # cards start open
+    at.checkbox(key="pick_r-0001").check().run()
+    at.checkbox(key="pick_r-0002").check().run()
+
+    at.button(key="collapse_all").click().run()
+    assert not at.exception
+    assert not at.sidebar.checkbox and at.button(key="collapse_all").disabled
+    assert any("2 ticked" in b.label for b in at.sidebar.button)  # ticks survive
+
+    next(b for b in at.sidebar.button if str(b.key).startswith("fold_")).click().run()  # one open, one folded
+    assert not at.button(key="expand_all").disabled and not at.button(key="collapse_all").disabled
+    at.button(key="collapse_all").click().run()
+
+    next(b for b in at.sidebar.button if str(b.key).startswith("clear_")).click().run()  # clears while folded
+    at.button(key="expand_all").click().run()
+    assert len(at.sidebar.checkbox) == 3
+    assert not any(c.value or c.disabled for c in at.sidebar.checkbox)  # both versions cleared, nothing greyed out
