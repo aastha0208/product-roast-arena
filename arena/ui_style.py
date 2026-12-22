@@ -51,7 +51,7 @@ header[data-testid="stHeader"] { background: transparent; }
 /* + New Roast: grey with black text */
 .st-key-new_roast button { background: #e4e7ec; border: 1px solid rgba(29, 36, 51, .2); border-radius: 8px;
   font-weight: 600; min-height: 44px; }  /* the same border as Load this text */
-.st-key-new_roast button, .st-key-new_roast button p { color: #1d2433; }
+.st-key-new_roast button, .st-key-new_roast button p { color: #1d2433; font-weight: 700; }
 .st-key-new_roast button:hover { background: #d0d5dd; }
 
 /* Live progress */
