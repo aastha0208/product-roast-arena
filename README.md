@@ -28,7 +28,7 @@ V1.1 adds more opinions: pick GPT or Gemini in the Model dropdown next to the ro
 | --- | --- | --- |
 | **V1** | Four critics and The Referee, quick and deep roasts, stage-aware verdict, live progress, Markdown report, run history ([spec](docs/v1/spec.md)) | ✅ Shipped (`v1.0`) |
 | **V1.1** | More opinions on GPT and Gemini, consolidated findings with a checklist, run history, and comparing versions of a revised spec ([spec](docs/v1.1/spec.md)) | Built, testing with real models |
-| **V1.2** | A combined report download: every model's review and the consolidated view in one file | Planned |
+| **V1.2** | A combined report download: every model's review and the consolidated view in one file | Built, with tests |
 | **Later** | Mixed-model panel (each critic on a different model), critics that use tools (starting with web search for The Skeptical Buyer), custom critics, PDF and .md upload, team rubrics, Jira, Confluence and GitHub integration | Ideas |
 
 ## What's here
@@ -179,7 +179,7 @@ Then run step 4 again, in case the app needs something new, and start it.
      - *Proceed with conditions*: the direction is sound; close the top fixes as you move ahead.
      - *Rework*: not ready yet; revise the plan, then roast it again.
    - **Critics:** each critic's reaction, findings and the question you must answer. If a critic quotes words that aren't in your text, the finding says so and counts only as a potential risk.
-   - **Report:** click **Download report** to save everything as a file you can share.
+   - **Report:** click **Download report** to save this model's review as a file you can share. For all models in one file, see **Download combined report** below.
 
 **Get another opinion.** Pick **GPT** or **Gemini** in the Model list. The button changes to **Get GPT's opinion**. Click it, and GPT's review opens in its own tab next to Claude's. The **Do the models agree?** panel shows each model's verdict and, if they disagree, where they split and which view to look at first. Models that have already answered are ticked (✓) in the list.
 
@@ -198,6 +198,8 @@ Once two or more models have roasted the same text, **Consolidate findings** tur
 - a **next move**
 
 Hover the **?** next to a fix, or click any other line, to see its quote from your spec and the findings it came from, such as `Claude SEC-1 · GPT SEC-2`.
+
+Click **Download combined report** to save all of this as one Markdown file: the consolidated view with every fix and your ticks, then each model's full review, so every source can be looked up in the same file. **Preview the file** shows it first. "What's working" is left out when no two models named the same strength.
 
 When you consolidate a **newer version** of the same spec and type, it also tells you how the earlier fixes fared, for example "Since V1: ✓ 3 of 4 fixes landed · 1 still open · 2 new".
 

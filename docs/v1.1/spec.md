@@ -109,7 +109,7 @@ Once two or more models have roasted the same text and type, an invitation appea
 - `consolidations.jsonl` keeps each consolidation with the runs it was built from. `checklist.json` keeps ticked fixes. Both stay on the user's computer and are not committed.
 - Re-running a model shows the newest result; both runs stay in the log.
 - The "Your runs on this text" table gains a **Model** column. (Now removed: the **All Roasts** side panel shows each run's model.)
-- The Report tab downloads one file per model; a combined report is V1.2.
+- The Report tab downloads one file per model; the combined report (V1.2, now built) downloads from the consolidated view.
 
 ## Acceptance criteria
 

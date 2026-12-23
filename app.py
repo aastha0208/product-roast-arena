@@ -19,7 +19,7 @@ from arena import history as hist
 from arena import opinions as op
 from arena.llm import model_label
 from arena.models import client_for, display_name, id_for, load_judge, load_models
-from arena.report import to_markdown
+from arena.report import combined_filename, combined_markdown, to_markdown
 from arena.review import run_review
 from arena.runlog import all_runs, append_run, local_time, session_id
 from arena.schemas import MAX_BACKGROUND, QUOTE_NOT_FOUND, VERDICT_MEANING, Context, Evidence, PriorityFit, ReviewRun
@@ -433,7 +433,31 @@ def md_safe(text: str) -> str:
     return re.sub(r"([\\`*_\[\]#<>|~$])", r"\\\1", text)
 
 
-def show_consolidation(c: cons.Consolidation, where: str, versions: dict[str, int]) -> None:
+def preview_safe(report: str) -> str:
+    """The report for st.markdown: no maths, colour or icon codes, HTML, links or images from model text."""
+    return re.sub(r":(?=[a-z])", r"\\:", report.replace("$", r"\$").replace("<", "&lt;").replace("](", r"]\("))
+
+
+def combined_download(c: cons.Consolidation, where: str, versions: dict[str, int], runs: dict[str, ReviewRun]) -> None:
+    """The combined report's buttons. The preview opens under them."""
+    report = combined_markdown(c, runs, {m: model_name(m) for m in c.run_ids}, cons.ticked(c.key),
+                               version=versions.get(c.session_id),
+                               earlier_version=versions.get(c.progress.session_id) if c.progress else None,
+                               judge=model_label(c.judge_model))
+    preview = f"preview_{where}_{c.key}"
+    with st.container(key=f"cr_actions_{where}", horizontal=True, vertical_alignment="center"):
+        st.download_button("Download combined report", report, key=f"dl_combined_{where}", type="primary",
+                           icon=":material/download:", file_name=combined_filename(c.artifact_name, versions.get(c.session_id)),
+                           mime="text/markdown", help="One file: this view with your ticks, then every model's full review")
+        is_open = st.toggle("Preview the file", key=preview)
+    if is_open:
+        with st.container(key=f"cr_file_{where}", border=True, height=520):
+            formatted, raw = st.tabs(["Formatted", "Markdown text"])
+            formatted.markdown(preview_safe(report))
+            raw.code(report, language="markdown", wrap_lines=True)
+
+
+def show_consolidation(c: cons.Consolidation, where: str, versions: dict[str, int], runs: dict[str, ReviewRun]) -> None:
     """The crisp view: bottom line, what's working, the top three fixes (ticked as you go), open questions, next move."""
     total = len(c.run_ids)
     names = ", ".join(model_name(m) for m in c.run_ids)
@@ -454,6 +478,7 @@ def show_consolidation(c: cons.Consolidation, where: str, versions: dict[str, in
         html(f'<div class="pra-label">Consolidated · {escape(names)}</div>{roast}'
              f'<div class="pra-bottom">{escape(c.bottom_line())}</div><div class="pra-cnote">{escape(sub)}</div>'
              f'{progress}{warnings}')
+        combined_download(c, where, versions, runs)
 
         good = c.agreed_strengths()
         if good:
@@ -848,7 +873,7 @@ if opened or running or broken:
                 run_ids = {m.id: per_model[m.id]["run_id"] for m in MODELS if m.id in per_model}
                 saved = cons.find(run_ids)
                 if saved:
-                    show_consolidation(saved, "results", versions)
+                    show_consolidation(saved, "results", versions, {m: past[r] for m, r in run_ids.items()})
                 else:
                     consolidate_entry(len(per_model), "results",
                                       " Only the latest run of each model is used." if len(per_model) < len(opened) else "")
