@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from .jsonreply import extract_json
 from .llm import ChatClient
-from .schemas import VERDICT_ORDER, ReviewRun
+from .schemas import VERDICT_ORDER, CriticReview, ReviewRun
 
 PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "consolidate.md").read_text(encoding="utf-8")
 DEFAULT_LOG = Path("consolidations.jsonl")
@@ -191,6 +191,12 @@ class Consolidation(BaseModel):
 
 # --- Steps -------------------------------------------------------------------------------
 
+def question_id(review: CriticReview) -> str:
+    """The ID of a critic's blocking question, such as SEC-Q."""
+    items = [*review.findings, *review.strengths]
+    return f"{items[0].id.split('-')[0] if items else review.persona_id.upper()}-Q"
+
+
 def gather(runs: dict[str, ReviewRun], seed: int | None = None) -> tuple[dict[str, str], dict[str, list[dict]]]:
     """Hide the models (model id -> letter, random order) and list every item with a hidden ID."""
     ids = list(runs)
@@ -203,16 +209,14 @@ def gather(runs: dict[str, ReviewRun], seed: int | None = None) -> tuple[dict[st
             if critic.status != "ok" or not review:
                 continue
             base = {"model": mid, "critic": review.persona_name, "role": review.role, "severity": review.severity}
-            prefix = review.findings[0].id.split("-")[0] if review.findings else None
             for f in review.findings:
                 items["findings"].append(base | {"hidden_id": f"{letters[mid]}:{f.id}", "item_id": f.id, "area": f.category,
                                                  "text": f.text, "quote": f.quote if f.quote and not f.quote_not_found else None})
             for s in review.strengths:
                 items["strengths"].append(base | {"hidden_id": f"{letters[mid]}:{s.id}", "item_id": s.id,
                                                   "text": s.text, "quote": s.quote})
-                prefix = prefix or s.id.split("-")[0]
             if review.blocking_question:
-                qid = f"{prefix or review.persona_id.upper()}-Q"
+                qid = question_id(review)
                 items["questions"].append(base | {"hidden_id": f"{letters[mid]}:{qid}", "item_id": qid,
                                                   "text": review.blocking_question})
     for kind in items:
