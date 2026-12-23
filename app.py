@@ -22,7 +22,7 @@ from arena.models import client_for, display_name, id_for, load_judge, load_mode
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import all_runs, append_run, local_time, session_id
-from arena.schemas import QUOTE_NOT_FOUND, VERDICT_MEANING, Context, Evidence, PriorityFit, ReviewRun
+from arena.schemas import MAX_BACKGROUND, QUOTE_NOT_FOUND, VERDICT_MEANING, Context, Evidence, PriorityFit, ReviewRun
 from arena.stages import ARTIFACT_TYPES, TYPE_HELP, stage_question
 from arena.panel import PANEL
 from arena.personas import load_persona, persona_title
@@ -84,7 +84,7 @@ if "artifact_type" not in st.session_state:
 # Two views: "new" shows the input to roast something; "review" shows only the results of the runs ticked in
 # All Roasts. Ticking a run opens the review view; + New Roast or Load this text opens the new one.
 SAMPLE = Path(__file__).resolve().parent / "examples" / "audit_log_export.md"
-DRAFT_KEYS = ("artifact_text", "artifact_type", "new_type", "evidence", "fit", "deep")
+DRAFT_KEYS = ("artifact_text", "artifact_type", "new_type", "evidence", "fit", "background", "deep")
 for k in DRAFT_KEYS:  # a widget's value is dropped when it isn't drawn; keep the draft while reviewing
     if k in st.session_state:
         st.session_state[k] = st.session_state[k]
@@ -94,7 +94,7 @@ VIEW = st.session_state["view"]
 
 def start_fresh() -> None:
     """Empty the box and forget its opinions, for a roast of something new."""
-    for k in ("artifact_text", "new_type"):
+    for k in ("artifact_text", "new_type", "background"):
         st.session_state[k] = ""
     st.session_state["evidence"] = st.session_state["fit"] = NOT_SET
     st.session_state["opinions"], st.session_state["opinion_key"] = {}, None
@@ -122,6 +122,7 @@ if VIEW == "review":  # the input is hidden: read the draft from where the widge
     artifact_type = ss.get("new_type", "").strip() if ss.get("artifact_type") == OTHER else ss.get("artifact_type", "")
     artifact_text = ss.get("artifact_text", "")
     evidence, fit = ss.get("evidence", NOT_SET), ss.get("fit", NOT_SET)
+    background = ss.get("background", "")
     ss.setdefault("opinions", {})
     ss.setdefault("picked", MODELS[0].id)
     opinions = ss["opinions"]
@@ -154,6 +155,11 @@ if VIEW == "new":
             c1, c2 = st.columns(2)
             evidence = c1.selectbox("Why do you think this is needed?", [NOT_SET, *typing.get_args(Evidence)], key="evidence")
             fit = c2.selectbox("Fit with your current priority", [NOT_SET, *typing.get_args(PriorityFit)], key="fit")
+            background = st.text_area(
+                "Anything the critics should know?", height=110, key="background", max_chars=MAX_BACKGROUND,
+                placeholder="Who it's for, what you've already tried, constraints, decisions already made.",
+                help="Helps the critics understand the situation. They still review only the text above, so anything "
+                     "its readers need should be in the text too.")
 
         # Opinions belong to one text and type. Editing either makes them stale.
         ss = st.session_state
@@ -582,6 +588,7 @@ def reload_text(r: dict) -> None:
     context = r.get("context") or {}
     ss["evidence"] = context.get("evidence") or NOT_SET
     ss["fit"] = context.get("priority_fit") or NOT_SET
+    ss["background"] = context.get("background") or ""
     latest = hist.latest_per_model(history_now, session, kind, run_model_id)
     restored = {}
     for mid, x in latest.items():
@@ -822,6 +829,9 @@ if opened or running or broken:
 
             html(comparison_html(hist.compare(opened, versions, lambda r: labels[r["run_id"]], tension), past))
 
+        if len({past[r["run_id"]].context.for_prompt() for r in opened}) > 1:
+            st.caption("These runs were given different optional context, so some differences may come from that.")
+
         per_model = {}
         for r in sorted(opened, key=lambda r: r.get("timestamp", "")):  # oldest first, so the latest run per model wins
             if mid := run_model_id(r):
@@ -887,7 +897,8 @@ if where and cons_target and not run_clicked:
     st.rerun()
 
 if run_clicked:
-    context = Context(evidence=None if evidence == NOT_SET else evidence, priority_fit=None if fit == NOT_SET else fit)
+    context = Context(evidence=None if evidence == NOT_SET else evidence, priority_fit=None if fit == NOT_SET else fit,
+                      background=background)
     name = derive_name(artifact_text, fallback=artifact_type)
     names = {pid: load_persona(pid).name for pid in PANEL} | {"referee": "The Referee"}
     states = {pid: "busy" for pid in PANEL} | {"referee": "wait" if deep else "busy"}

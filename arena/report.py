@@ -15,6 +15,13 @@ def to_markdown(run: ReviewRun, artifact_name: str, model: str, run_id: str | No
         f"**Mode:** {MODE_LABEL[run.mode]}{run_part}  ",
         f"**Decision:** {run.decision_question}  ",
     ]
+    if run.context.evidence:
+        lines.append(f"**Why it's needed:** {run.context.evidence}  ")
+    if run.context.priority_fit:
+        lines.append(f"**Fit with current priority:** {run.context.priority_fit}  ")
+    if run.context.background:
+        lines += ["", "**Background given to the critics**", ""]
+        lines += [f"> {line}".rstrip() for line in run.context.background.splitlines()] + [""]
     ref = run.referee
     if ref and ref.status == "ok":
         v = ref.verdict
