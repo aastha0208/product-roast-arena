@@ -167,7 +167,7 @@ Then run step 4 again, in case the app needs something new, and start it.
    - Also: **Pricing change** or **AI workflow**.
    - Choose **Other…** to name and save your own type.
 2. **Paste your text** into the big box. It needs at least a few sentences. To try it out, click **Try a sample** under the empty box; it fills in the sample spec from `examples/audit_log_export.md`.
-3. **Optional context** (you can skip this): say why you think it's needed and how it fits your current priorities. The critics and The Referee both take it into account.
+3. **Optional context** (you can skip this): say why you think it's needed and how it fits your current priorities, and add any background the critics should know, such as who it's for, what you've tried or what's already decided (up to 1,500 characters). The critics and The Referee both take it into account. Background helps them understand the situation, but they still flag anything your text itself should say. It is included in the downloaded report, so check it before sharing.
 4. **Choose a mode.**
    - Leave **Deep mode** off for a quick roast, about 10 seconds.
    - Turn it on for a deeper review, about 20 seconds, where each critic works independently.

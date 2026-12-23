@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 from arena.report import to_markdown
 from arena.review import run_review
 from arena.runlog import append_run, session_id
-from arena.schemas import VERDICT_MEANING
+from arena.schemas import VERDICT_MEANING, Context
 from arena.ui_style import CSS
 from tests.test_referee import ARTIFACT, ScriptedClient, referee_reply
 
@@ -198,7 +198,7 @@ def test_reviewing_a_run_hides_the_input_and_new_roast_gives_an_empty_box(monkey
     at.text_area[0].input(ARTIFACT).run()
     at.toggle(key="deep").set_value(True).run()
     at.button[0].click().run()  # roast: stays in the new-roast view, with the results below
-    assert len(at.text_area) == 1 and at.checkbox(key="pick_r-0001").value
+    assert at.text_area(key="artifact_text").value == ARTIFACT and at.checkbox(key="pick_r-0001").value
 
     at.checkbox(key="pick_r-0001").uncheck().run()  # touching Your runs opens the review view
     at.checkbox(key="pick_r-0001").check().run()
@@ -349,3 +349,45 @@ def test_screen_marks_a_quote_that_was_not_found(monkeypatch, tmp_path):
     assert not at.exception
     cards = " ".join(m.value for m in at.main.markdown if "pra-card" in m.value)
     assert cards.count("Quote not found in your text") == 1 and "made-up words" not in cards
+
+
+def test_background_is_saved_restored_and_cleared(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("arena.llm.client_from_env", lambda: ScriptedClient(referee_replies=[referee_reply("Rework")]))
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+    at.text_area(key="artifact_text").input(ARTIFACT).run()
+    at.text_area(key="background").input("Pilot with two banks.").run()
+    at.toggle(key="deep").set_value(True).run()
+    at.button[0].click().run()
+    assert not at.exception
+    assert json.loads((tmp_path / "runs.jsonl").read_text())["context"]["background"] == "Pilot with two banks."
+
+    at.button(key="start_fresh").click().run()
+    assert at.text_area(key="background").value == ""
+    at.checkbox(key="pick_r-0001").check().run()
+    at.button(key="load_text").click().run()
+    assert not at.exception
+    assert at.text_area(key="background").value == "Pilot with two banks."
+
+
+def test_runs_with_different_context_are_marked(monkeypatch, tmp_path):
+    monkeypatch.setenv("LLM_API_KEY", "test")
+    monkeypatch.setattr("dotenv.load_dotenv", lambda *a, **k: False)
+    monkeypatch.chdir(tmp_path)
+    for background in (None, None, "Pilot with two banks."):
+        run = run_review(ScriptedClient(referee_replies=[referee_reply("Rework")]), "m", ARTIFACT, "Specification",
+                         Context(background=background))
+        append_run(run, "Audit export", ARTIFACT, "m", path=tmp_path / "runs.jsonl")
+
+    def marked(*ids):
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30)
+        for i in ids:
+            at.session_state[f"pick_{i}"] = True
+        at.run()
+        assert not at.exception
+        return any("different optional context" in c.value for c in at.caption)
+
+    assert not marked("r-0001", "r-0002")
+    assert marked("r-0001", "r-0003")

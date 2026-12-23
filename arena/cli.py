@@ -19,7 +19,7 @@ from .llm import client_from_env, model_from_env
 from .panel import PANEL
 from .personas import load_persona
 from .review import run_review
-from .schemas import Context, CriticResult, Evidence, PriorityFit, ReviewRun
+from .schemas import MAX_BACKGROUND, Context, CriticResult, Evidence, PriorityFit, ReviewRun
 from .stages import ARTIFACT_TYPES
 
 
@@ -78,10 +78,13 @@ def main() -> int:
     parser.add_argument("--type", default="Specification", help="one of: " + ", ".join(ARTIFACT_TYPES) + ", or your own")
     parser.add_argument("--evidence", choices=typing.get_args(Evidence))
     parser.add_argument("--fit", choices=typing.get_args(PriorityFit), help="fit with current priority")
+    parser.add_argument("--background", help=f"anything the critics should know, up to {MAX_BACKGROUND} characters")
     parser.add_argument("--persona", default="all", help="'all' or one of: " + ", ".join(PANEL))
     parser.add_argument("--deep", action="store_true", help="deep roast: four critics independently, then The Referee")
     parser.add_argument("--json", action="store_true", help="print full JSON instead of a readable summary")
     args = parser.parse_args()
+    if args.background and len(args.background.strip()) > MAX_BACKGROUND:
+        parser.error(f"--background is over {MAX_BACKGROUND} characters")
 
     load_dotenv()
     persona_ids = PANEL if args.persona == "all" else (args.persona,)
@@ -99,7 +102,7 @@ def main() -> int:
         model_from_env(),
         args.file.read_text(encoding="utf-8"),
         args.type,
-        Context(evidence=args.evidence, priority_fit=args.fit),
+        Context(evidence=args.evidence, priority_fit=args.fit, background=args.background),
         persona_ids,
         "panel" if args.deep else "single",
     )
